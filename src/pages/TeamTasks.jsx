@@ -11,7 +11,7 @@ export default function TeamTasks({ profile }) {
   const now = new Date()
   const [year, setYear] = useState(String(now.getFullYear()))
   const [month, setMonth] = useState(String(now.getMonth() + 1))
-  const [phase, setPhase] = useState(now.getDate() <= 15 ? '1' : '2')
+  const [phase, setPhase] = useState('1') // Phase 1 complete karaycha aahe, mhanun default Phase 1
   const [filter, setFilter] = useState('pending')
   const [category, setCategory] = useState('all')
   const [search, setSearch] = useState('')
