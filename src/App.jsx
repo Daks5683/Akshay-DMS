@@ -6,6 +6,7 @@ import TeamTasks from './pages/TeamTasks.jsx'
 import QuickAdd from './pages/QuickAdd.jsx'
 import ManagerDashboard from './pages/ManagerDashboard.jsx'
 import ImportPage from './pages/ImportPage.jsx'
+import Users from './pages/Users.jsx'
 
 function UpdateBanner() {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
@@ -65,20 +66,20 @@ export default function App() {
 
   const isManager = profile.role === 'manager'
   const tabs = isManager
-    ? [['dashboard', 'Dashboard'], ['import', 'Import'], ['tasks', 'Maze Tasks'], ['quick', '+ Quick Add']]
+    ? [['dashboard', 'Dashboard'], ['users', 'Users'], ['import', 'Import'], ['tasks', 'Maze Tasks'], ['quick', '+ Quick Add']]
     : [['tasks', 'Maze Tasks'], ['quick', '+ Quick Add']]
 
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 bg-gradient-to-r from-kred to-kblue text-white shadow">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3">
           <div>
             <div className="font-black leading-tight">KALAMKAR MOTORS</div>
             <div className="text-xs opacity-90">{profile.name} • {profile.role.replace('_', ' ')}</div>
           </div>
           <button className="rounded-xl bg-white/20 px-3 py-2 font-bold" onClick={() => supabase.auth.signOut()}>Logout</button>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2">
+        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 pb-2">
           {tabs.map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)}
               className={`whitespace-nowrap rounded-full px-4 py-2 font-bold ${tab === key ? 'bg-white text-kred' : 'bg-white/20 text-white'}`}>
@@ -87,9 +88,10 @@ export default function App() {
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl p-3 pb-16">
+      <main className="mx-auto max-w-7xl p-3 pb-16">
         {tab === 'dashboard' && isManager && <ManagerDashboard profile={profile} />}
         {tab === 'import' && isManager && <ImportPage profile={profile} />}
+        {tab === 'users' && isManager && <Users profile={profile} />}
         {tab === 'tasks' && <TeamTasks profile={profile} />}
         {tab === 'quick' && <QuickAdd profile={profile} />}
       </main>
