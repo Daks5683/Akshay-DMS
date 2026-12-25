@@ -50,7 +50,7 @@ export const REPORTS = {
     transform: (row) => {
       const closure = parseDate(get(row, ['Completed date', 'Completed Date', 'JC Date']))
       return withService(base(row, {
-        category: 'not_invoiced', closure_date: closure, due_date: addDaysISO(todayISO(), 1),
+        category: 'not_invoiced', closure_date: closure, due_date: closure ? addDaysISO(closure, 3) : addDaysISO(todayISO(), 3), // due = closed date + 3 days (Akshay rule)
         amount: parseNum(get(row, ['Amount'])),
         parts_amt_ex_oil: parseNum(get(row, ['Parts Value'])),
         problem: 'Job completed, invoice pending' + (get(row, ['Labour Value']) ? ` | Labour ₹${get(row, ['Labour Value'])}` : ''),
@@ -66,7 +66,7 @@ export const REPORTS = {
       if (status.includes('closed') || status.includes('cancel')) return { skip: 'Closed/Cancel JC' }
       const days = get(row, ['NoOfDaysPending'])
       return withService(base(row, {
-        category: 'open_jc', closure_date: parseDate(get(row, ['JobCardDate', 'Job Card Date', 'JC Date'])), due_date: todayISO(),
+        category: 'open_jc', closure_date: parseDate(get(row, ['JobCardDate', 'Job Card Date', 'JC Date'])), due_date: (() => { const d = parseDate(get(row, ['JobCardDate', 'Job Card Date', 'JC Date'])); return d ? addDaysISO(d, 3) : addDaysISO(todayISO(), 3) })(), // due = JC date + 3
         problem: [status && `Status: ${get(row, ['JcStatus', 'JC Status'])}`, days !== null && `${days} days pending`,
           get(row, ['pendingReason', 'Pending Reason']), get(row, ['remarks', 'Remarks'])].filter(Boolean).join(' | '),
         assigned_name_raw: get(row, ['Service Advisor', 'Serv Adv name', 'Supervisor'])
@@ -88,7 +88,7 @@ export const REPORTS = {
       const labour = parseNum(get(row, ['Invoiced Labour', 'Labour Amount', 'Labour Value', 'Total Labour']))
       const closure = parseDate(get(row, ['Job Card Date', 'JC Date']))
       return withService(base(row, {
-        category: 'zero_bill', closure_date: closure, due_date: todayISO(),
+        category: 'zero_bill', closure_date: closure, due_date: closure ? addDaysISO(closure, 3) : addDaysISO(todayISO(), 3), // due = closed date + 3
         oil_amt: oil || null, parts_amt_ex_oil: 0, amount: labour,
         problem: `Paid JC madhe parts (oil sodun) ₹0 — zero-bill review${get(row, ['Mechanic']) ? ` | Mechanic: ${get(row, ['Mechanic'])}` : ''}`,
         assigned_name_raw: get(row, ['Supervisor', 'Service Advisor', 'Mechanic'])
@@ -106,7 +106,7 @@ export const REPORTS = {
       const score = parseNum(get(row, ['NPS Rating', 'Rating']))
       return withService(base(row, {
         category: 'psf_dissatisfied', closure_date: closure,
-        due_date: closure ? addDaysISO(closure, 3) : todayISO(),
+        due_date: closure ? addDaysISO(closure, 3) : addDaysISO(todayISO(), 3),
         dms_due_date: closure ? addDaysISO(closure, 7) : null,
         nps_score: score === null ? null : Math.min(10, Math.max(0, Math.round(score))),
         problem: [get(row, ['L1 Drivers']), get(row, ['L2 Drivers']), ...remarks,
@@ -124,7 +124,7 @@ export const REPORTS = {
       const follow = parseDate(get(row, ['Followup Date', 'Follow-up Date']))
       return withService(base(row, {
         category: 'psf_dissatisfied', jc_no: null, closure_date: jcDate,
-        due_date: follow || (jcDate ? addDaysISO(jcDate, 3) : todayISO()),
+        due_date: jcDate ? addDaysISO(jcDate, 3) : (follow || addDaysISO(todayISO(), 3)), // due = closed/JC date + 3
         dms_due_date: jcDate ? addDaysISO(jcDate, 7) : null,
         problem: [get(row, ['Problem Mentioned By Customer during followup', 'Problem Mentioned By Customer', 'Problem']),
           get(row, ['Mech Name']) && `Mechanic: ${get(row, ['Mech Name'])}`].filter(Boolean).join(' | ') || 'Dissatisfied — attend pending',
