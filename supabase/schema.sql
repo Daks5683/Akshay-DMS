@@ -409,6 +409,14 @@ select t.*,
 from public.tasks t;
 
 
+
+-- Team Quick Add: swata sathi, swatachya branch madhe task insert karu shakto.
+create policy tasks_team_insert_own on public.tasks
+  for insert to authenticated
+  with check (assigned_to = auth.uid()
+              and branch_id = public.my_branch()
+              and public.is_active_user());
+
 -- ============ SAFE UPSERT RULE (import sathi, sarvat mahatvacha) ============
 -- ON CONFLICT (import_key) DO UPDATE kartana he columns KADHICH update karayche NAHIT:
 --   status, remark, next_followup_date, assigned_to, done_at
