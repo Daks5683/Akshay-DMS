@@ -221,7 +221,8 @@ create trigger tasks_touch_trg before update on public.tasks
 create or replace function public.tasks_protect_fields()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if public.is_manager() then return new; end if;
+  -- manager kivha SQL editor/service context (auth.uid() null; anon la table grant nahiye)
+  if public.is_manager() or auth.uid() is null then return new; end if;
   if new.customer_name is distinct from old.customer_name
      or new.customer_mobile is distinct from old.customer_mobile
      or new.jc_no is distinct from old.jc_no
