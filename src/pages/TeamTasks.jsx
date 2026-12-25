@@ -8,6 +8,10 @@ const FILTERS = [
 ]
 export default function TeamTasks({ profile }) {
   const [tasks, setTasks] = useState([])
+  const now = new Date()
+  const [year, setYear] = useState(String(now.getFullYear()))
+  const [month, setMonth] = useState(String(now.getMonth() + 1))
+  const [phase, setPhase] = useState(now.getDate() <= 15 ? '1' : '2')
   const [filter, setFilter] = useState('pending')
   const [category, setCategory] = useState('all')
   const [search, setSearch] = useState('')
@@ -28,14 +32,19 @@ export default function TeamTasks({ profile }) {
   useEffect(() => { load() }, [load])
 
   const today = todayISO()
+  // Default: current month + current phase chach data. Pending pan tyach period cha.
+  const periodTasks = useMemo(() => tasks.filter(t =>
+    (year === 'all' || t.period_year === +year) &&
+    (month === 'all' || t.period_month === +month) &&
+    (phase === 'all' || t.phase === +phase)), [tasks, year, month, phase])
   const counts = useMemo(() => ({
-    pending: tasks.filter(t => t.status !== 'done').length,
-    today: tasks.filter(t => t.status !== 'done' && t.effective_date <= today).length,
-    overdue: tasks.filter(t => t.is_overdue).length,
-    done_today: tasks.filter(t => t.status === 'done' && t.done_at?.slice(0, 10) === today).length
-  }), [tasks, today])
-  const categories = useMemo(() => [...new Set(tasks.map(t => t.category))], [tasks])
-  const shown = tasks.filter(t => {
+    pending: periodTasks.filter(t => t.status !== 'done').length,
+    today: periodTasks.filter(t => t.status !== 'done' && t.effective_date <= today).length,
+    overdue: periodTasks.filter(t => t.is_overdue).length,
+    done_today: periodTasks.filter(t => t.status === 'done' && t.done_at?.slice(0, 10) === today).length
+  }), [periodTasks, today])
+  const categories = useMemo(() => [...new Set(periodTasks.map(t => t.category))], [periodTasks])
+  const shown = periodTasks.filter(t => {
     if (filter === 'pending' && t.status === 'done') return false
     if (filter === 'today' && (t.status === 'done' || t.effective_date > today)) return false
     if (filter === 'overdue' && !t.is_overdue) return false
@@ -62,6 +71,19 @@ export default function TeamTasks({ profile }) {
             <div className="text-xl font-black">{counts[key]}</div><div className="text-[11px] font-bold">{label}</div>
           </button>
         ))}
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <select value={year} onChange={e => setYear(e.target.value)}>
+          <option value="all">Year: Sagale</option>
+          {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
+        </select>
+        <select value={month} onChange={e => setMonth(e.target.value)}>
+          <option value="all">Month: Sagale</option>
+          {Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{new Date(2000, i).toLocaleString('en', { month: 'short' })}</option>)}
+        </select>
+        <select value={phase} onChange={e => setPhase(e.target.value)}>
+          <option value="all">Phase: Sagale</option><option value="1">Phase 1 (1–15)</option><option value="2">Phase 2 (16–31)</option>
+        </select>
       </div>
       <input className="mt-3" placeholder="Search: customer / JC / regn / mobile" value={search} onChange={e => setSearch(e.target.value)} />
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1">

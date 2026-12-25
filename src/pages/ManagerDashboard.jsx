@@ -6,12 +6,12 @@ import TaskCard from '../components/TaskCard.jsx'
 const PAGE = 50
 export default function ManagerDashboard({ profile }) {
   const now = new Date()
-  const [year, setYear] = useState('all'); const [month, setMonth] = useState('all'); const [phase, setPhase] = useState('all')
+  const [year, setYear] = useState(String(now.getFullYear())); const [month, setMonth] = useState(String(now.getMonth() + 1)); const [phase, setPhase] = useState(now.getDate() <= 15 ? '1' : '2')
   const [profiles, setProfiles] = useState([])
   const [userRows, setUserRows] = useState([]); const [catRows, setCatRows] = useState([])
   const [diss, setDiss] = useState(null); const [unassigned, setUnassigned] = useState([])
   const [tasks, setTasks] = useState([]); const [page, setPage] = useState(0); const [total, setTotal] = useState(0)
-  const [search, setSearch] = useState(''); const [cat, setCat] = useState('all'); const [status, setStatus] = useState('all')
+  const [search, setSearch] = useState(''); const [cat, setCat] = useState('all'); const [status, setStatus] = useState('pending')
   const [error, setError] = useState(''); const [msg, setMsg] = useState('')
   const periodActive = year !== 'all' || month !== 'all' || phase !== 'all'
 
@@ -60,9 +60,12 @@ export default function ManagerDashboard({ profile }) {
       }).sort((a, b) => b.pending - a.pending))
       setCatRows(Object.values(byCat))
     }
-    const { data: un } = await supabase.from('v_my_tasks').select('*')
+    let uq = supabase.from('v_my_tasks').select('*')
       .is('assigned_to', null).neq('status', 'done')
-      .order('overdue_days', { ascending: false }).limit(100)
+    if (year !== 'all') uq = uq.eq('period_year', +year)
+    if (month !== 'all') uq = uq.eq('period_month', +month)
+    if (phase !== 'all') uq = uq.eq('phase', +phase)
+    const { data: un } = await uq.order('overdue_days', { ascending: false }).limit(100)
     setUnassigned(un || [])
   }, [year, month, phase, periodActive])
 
@@ -70,13 +73,17 @@ export default function ManagerDashboard({ profile }) {
     let q = supabase.from('v_my_tasks').select('*', { count: 'exact' })
       .order('overdue_days', { ascending: false }).order('effective_date', { ascending: true })
       .range(page * PAGE, page * PAGE + PAGE - 1)
+    if (year !== 'all') q = q.eq('period_year', +year)
+    if (month !== 'all') q = q.eq('period_month', +month)
+    if (phase !== 'all') q = q.eq('phase', +phase)
     if (cat !== 'all') q = q.eq('category', cat)
-    if (status !== 'all') q = q.eq('status', status)
+    if (status === 'pending') q = q.neq('status', 'done')
+    else if (status !== 'all') q = q.eq('status', status)
     if (search) q = q.or(`customer_name.ilike.%${search}%,jc_no.ilike.%${search}%,regn_no.ilike.%${search}%,customer_mobile.ilike.%${search}%`)
     const { data, count, error } = await q
     if (error) { setError(error.message); return }
     setError(''); setTasks(data || []); setTotal(count || 0)
-  }, [page, cat, status, search])
+  }, [page, cat, status, search, year, month, phase])
 
   useEffect(() => { loadSummary() }, [loadSummary])
   useEffect(() => { loadTasks() }, [loadTasks])
@@ -113,15 +120,15 @@ export default function ManagerDashboard({ profile }) {
         <p className="rounded-2xl bg-red-600 p-3 font-bold text-white">⚠ {unassigned.length} Unassigned Tasks — khali assign kara</p>
       )}
       <div className="grid grid-cols-3 gap-2">
-        <select value={year} onChange={e => setYear(e.target.value)}>
+        <select value={year} onChange={e => { setYear(e.target.value); setPage(0) }}>
           <option value="all">Year: Sagale</option>
           {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
-        <select value={month} onChange={e => setMonth(e.target.value)}>
+        <select value={month} onChange={e => { setMonth(e.target.value); setPage(0) }}>
           <option value="all">Month: Sagale</option>
           {Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{new Date(2000, i).toLocaleString('en', { month: 'short' })}</option>)}
         </select>
-        <select value={phase} onChange={e => setPhase(e.target.value)}>
+        <select value={phase} onChange={e => { setPhase(e.target.value); setPage(0) }}>
           <option value="all">Phase: Sagale</option><option value="1">Phase 1 (1–15)</option><option value="2">Phase 2 (16–31)</option>
         </select>
       </div>
@@ -181,7 +188,7 @@ export default function ManagerDashboard({ profile }) {
       )}
 
       <div>
-        <h3 className="font-black">Sagale Tasks ({total})</h3>
+        <h3 className="font-black">Tasks ({total}) <span className="text-sm text-slate-500">— current month + phase default</span></h3>
         <input className="mt-2" placeholder="Search customer / JC / regn / mobile" value={search}
           onChange={e => { setSearch(e.target.value); setPage(0) }} />
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -190,6 +197,7 @@ export default function ManagerDashboard({ profile }) {
             {Object.entries(CATEGORIES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
           <select value={status} onChange={e => { setStatus(e.target.value); setPage(0) }}>
+            <option value="pending">Status: Pending</option>
             <option value="all">Status: Sagale</option>
             {Object.entries(STATUSES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
