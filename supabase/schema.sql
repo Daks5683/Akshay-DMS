@@ -115,7 +115,7 @@ create table public.tasks (
   import_key text generated always as (
     branch_id::text || '|' || category || '|' ||
     coalesce(jc_no, customer_mobile, regn_no, '') || '|' ||
-    coalesce(closure_date::text, due_date::text) || '|' ||
+    coalesce((closure_date - date '2000-01-01')::text, (due_date - date '2000-01-01')::text) || '|' ||
     followup_round::text) stored,
   unique (import_key)
 );
