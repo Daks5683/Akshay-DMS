@@ -26,8 +26,9 @@ export default function ManagerDashboard({ profile }) {
     const { data: drows } = await dq
     setDiss((drows || []).reduce((a, r) => ({
       total: a.total + +r.dissatisfied_total, attended: a.attended + +r.dissatisfied_attended,
-      pending: a.pending + +r.dissatisfied_pending, overdue: a.overdue + +r.dissatisfied_overdue
-    }), { total: 0, attended: 0, pending: 0, overdue: 0 }))
+      pending: a.pending + +r.dissatisfied_pending, overdue: a.overdue + +r.dissatisfied_overdue,
+      closed: a.closed + +(r.dissatisfied_closed || 0)
+    }), { total: 0, attended: 0, pending: 0, overdue: 0, closed: 0 }))
 
     if (!periodActive) {
       const [{ data: u }, { data: c }] = await Promise.all([
@@ -173,6 +174,7 @@ export default function ManagerDashboard({ profile }) {
               <div className="rounded-xl bg-green-50 p-3"><div className="text-2xl font-black text-green-700">{diss.attended}</div><div className="text-xs font-bold">Attended ✓</div></div>
               <div className="rounded-xl bg-amber-50 p-3"><div className="text-2xl font-black text-amber-700">{diss.pending}</div><div className="text-xs font-bold">Pending</div></div>
               <div className="rounded-xl bg-red-50 p-3"><div className="text-2xl font-black text-red-700">{diss.overdue}</div><div className="text-xs font-bold">Overdue</div></div>
+              <div className="rounded-xl bg-blue-50 p-3"><div className="text-2xl font-black text-blue-700">{diss.closed}</div><div className="text-xs font-bold">Closed ✓</div></div>
             </div>
           ) : <p className="text-sm text-slate-500">Load hotay…</p>}
         </div>

@@ -95,7 +95,7 @@ create table public.tasks (
   dms_due_date date,                      -- company due (PSF: closure+7)
   followup_round int not null default 1,  -- 1st, 2nd follow-up
   status text not null default 'pending' check (status in (
-    'pending','call_not_picked','appointment_confirmed','next_date','done','not_interested')),
+    'pending','call_not_picked','appointment_confirmed','next_date','attended','done','not_interested')),
   remark text,
   next_followup_date date,
   assigned_to uuid references public.profiles(id),
@@ -357,9 +357,10 @@ group by branch_id;
 create view public.v_dissatisfied_metrics with (security_invoker = true) as
 select branch_id, period_year, period_month, phase,
   count(*) as dissatisfied_total,
-  count(*) filter (where status = 'done') as dissatisfied_attended,
-  count(*) filter (where status <> 'done') as dissatisfied_pending,
-  count(*) filter (where status <> 'done' and due_date < current_date) as dissatisfied_overdue
+  count(*) filter (where status in ('attended','done')) as dissatisfied_attended,
+  count(*) filter (where status not in ('attended','done')) as dissatisfied_pending,
+  count(*) filter (where status not in ('attended','done') and due_date < current_date) as dissatisfied_overdue,
+  count(*) filter (where status = 'done') as dissatisfied_closed
 from public.tasks
 where category = 'psf_dissatisfied'
 group by branch_id, period_year, period_month, phase;
@@ -368,8 +369,9 @@ create view public.v_dissatisfied_by_sa with (security_invoker = true) as
 select t.branch_id, t.period_year, t.period_month,
   coalesce(p.name, t.assigned_name_raw, 'Unassigned') as service_advisor,
   count(*) as dissatisfied_total,
-  count(*) filter (where t.status = 'done') as dissatisfied_attended,
-  count(*) filter (where t.status <> 'done') as dissatisfied_pending
+  count(*) filter (where t.status in ('attended','done')) as dissatisfied_attended,
+  count(*) filter (where t.status not in ('attended','done')) as dissatisfied_pending,
+  count(*) filter (where t.status = 'done') as dissatisfied_closed
 from public.tasks t
 left join public.profiles p on p.id = t.assigned_to
 where t.category = 'psf_dissatisfied'

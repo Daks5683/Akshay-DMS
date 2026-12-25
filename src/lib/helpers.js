@@ -16,7 +16,8 @@ export const STATUSES = {
   call_not_picked: 'Call nahi uchalla',
   appointment_confirmed: 'Appointment Confirm',
   next_date: 'Customer yeinar / Next Date',
-  done: 'Done',
+  attended: 'Attended (Customer aala)',
+  done: 'Done / Closed',
   not_interested: 'Not Interested'
 }
 export const todayISO = () => {
