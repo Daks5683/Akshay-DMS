@@ -322,7 +322,7 @@ create view public.v_user_progress with (security_invoker = true) as
 select p.id, p.name, p.role,
   count(t.id) filter (where t.status <> 'done') as pending,
   count(t.id) filter (where t.status = 'done') as done,
-  count(t.id) filter (where t.status <> 'done' and t.due_date < current_date) as overdue,
+  count(t.id) filter (where t.status <> 'done' and t.category <> 'zero_bill' and t.due_date < current_date) as overdue,
   count(t.id) filter (where t.done_at::date = current_date) as done_today,
   case when count(t.id) = 0 then 0
        else round(100.0 * count(t.id) filter (where t.status = 'done') / count(t.id), 1)
@@ -336,7 +336,7 @@ create view public.v_category_progress with (security_invoker = true) as
 select branch_id, category,
   count(*) filter (where status <> 'done') as pending,
   count(*) filter (where status = 'done') as done,
-  count(*) filter (where status <> 'done' and due_date < current_date) as overdue
+  count(*) filter (where status <> 'done' and category <> 'zero_bill' and due_date < current_date) as overdue
 from public.tasks
 group by branch_id, category;
 
@@ -407,8 +407,8 @@ having count(*) >= 2;
 create view public.v_my_tasks with (security_invoker = true) as
 select t.*,
   coalesce(t.next_followup_date, t.due_date) as effective_date,
-  greatest(current_date - coalesce(t.next_followup_date, t.due_date), 0) as overdue_days,
-  (t.status <> 'done' and coalesce(t.next_followup_date, t.due_date) < current_date) as is_overdue
+  case when t.category = 'zero_bill' then 0 else greatest(current_date - coalesce(t.next_followup_date, t.due_date), 0) end as overdue_days,
+  (t.category <> 'zero_bill' and t.status <> 'done' and coalesce(t.next_followup_date, t.due_date) < current_date) as is_overdue
 from public.tasks t;
 
 

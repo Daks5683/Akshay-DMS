@@ -18,7 +18,7 @@ export default function QuickAdd({ profile }) {
       branch_id: profile.branch_id, assigned_to: profile.id, assigned_name_raw: profile.name,
       category: form.category, customer_name: form.customer_name.trim() || null, customer_mobile: mob,
       regn_no: form.regn_no.trim().toUpperCase() || null, model_raw: form.model_raw.trim() || null,
-      problem: form.problem.trim() || null, due_date: form.due_date || todayISO(),
+      problem: form.problem.trim() || null, due_date: form.category === 'zero_bill' ? null : (form.due_date || todayISO()),
       source_report: 'MANUAL', followup_round: 1
     })
     setBusy(false)

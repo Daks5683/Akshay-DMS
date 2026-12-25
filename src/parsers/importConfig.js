@@ -88,7 +88,7 @@ export const REPORTS = {
       const labour = parseNum(get(row, ['Invoiced Labour', 'Labour Amount', 'Labour Value', 'Total Labour']))
       const closure = parseDate(get(row, ['Job Card Date', 'JC Date']))
       return withService(base(row, {
-        category: 'zero_bill', closure_date: closure, due_date: todayISO(),
+        category: 'zero_bill', closure_date: closure, due_date: null, // zero-bill fakt review sathi, due/overdue kadhich nahi (Akshay)
         oil_amt: oil || null, parts_amt_ex_oil: 0, amount: labour,
         problem: `Paid JC madhe parts (oil sodun) ₹0 — zero-bill review${get(row, ['Mechanic']) ? ` | Mechanic: ${get(row, ['Mechanic'])}` : ''}`,
         assigned_name_raw: get(row, ['Supervisor', 'Service Advisor', 'Mechanic'])

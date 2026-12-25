@@ -10,7 +10,8 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
   const [msg, setMsg] = useState('')
   const mob = cleanMobile(task.customer_mobile)
   const wa = waLink(task)
-  const overdue = task.is_overdue ?? (task.status !== 'done' && (task.effective_date || task.due_date) < new Date().toISOString().slice(0, 10))
+  const isReviewOnly = task.category === 'zero_bill'
+  const overdue = !isReviewOnly && (task.is_overdue ?? (task.status !== 'done' && !!task.due_date && (task.effective_date || task.due_date) < new Date().toISOString().slice(0, 10)))
 
   async function save() {
     setSaving(true); setMsg('')
@@ -32,7 +33,9 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
             {[task.regn_no, task.model_group || task.model_raw, task.jc_no && `JC ${task.jc_no}`].filter(Boolean).join(' • ') || '-'}
           </p>
         </div>
-        {overdue && task.status !== 'done'
+        {isReviewOnly && task.status !== 'done'
+          ? <span className="shrink-0 rounded-full bg-slate-100 text-slate-700 px-2 py-1 text-xs font-bold">Review</span>
+          : overdue && task.status !== 'done'
           ? <span className="shrink-0 rounded-full bg-red-100 text-red-800 px-2 py-1 text-xs font-bold">{task.overdue_days ? `${task.overdue_days} divas overdue` : 'Overdue'}</span>
           : task.status === 'done'
             ? <span className="shrink-0 rounded-full bg-green-100 text-green-800 px-2 py-1 text-xs font-bold">Done ✓</span>
@@ -48,7 +51,7 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
       </div>
 
       {task.problem && <p className="mt-2 text-sm bg-slate-50 rounded-xl p-2">{task.problem}</p>}
-      <p className="mt-1 text-xs text-slate-500">Due: {fmtDate(task.due_date)}{task.dms_due_date ? ` • Company due: ${fmtDate(task.dms_due_date)}` : ''}{task.next_followup_date ? ` • Next: ${fmtDate(task.next_followup_date)}` : ''}</p>
+      <p className="mt-1 text-xs text-slate-500">{isReviewOnly ? 'Fakt review sathi — due/overdue nahi' : `Due: ${fmtDate(task.due_date)}`}{task.dms_due_date ? ` • Company due: ${fmtDate(task.dms_due_date)}` : ''}{task.next_followup_date ? ` • Next: ${fmtDate(task.next_followup_date)}` : ''}</p>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {mob

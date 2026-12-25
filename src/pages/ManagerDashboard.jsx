@@ -51,7 +51,7 @@ export default function ManagerDashboard({ profile }) {
         const u = byUser[t.assigned_to] ||= { pending: 0, done: 0, overdue: 0, done_today: 0, total: 0 }
         const c = byCat[t.category] ||= { category: t.category, pending: 0, done: 0, overdue: 0 }
         for (const o of [u, c]) {
-          if (t.status === 'done') o.done++; else { o.pending++; if (t.due_date < today) o.overdue++ }
+          if (t.status === 'done') o.done++; else { o.pending++; if (t.category !== 'zero_bill' && t.due_date && t.due_date < today) o.overdue++ }
         }
         u.total++; if (t.done_at?.slice(0, 10) === today) u.done_today++
       }
