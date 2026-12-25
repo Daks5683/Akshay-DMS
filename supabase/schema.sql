@@ -417,6 +417,15 @@ create policy tasks_team_insert_own on public.tasks
               and branch_id = public.my_branch()
               and public.is_active_user());
 
+
+-- Data API grants (RLS rows restrict karel; grant nasel tar 42501 permission denied)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.branches, public.profiles, public.tasks,
+  public.task_events, public.import_batches, public.daily_append_log to authenticated;
+grant select on public.v_user_progress, public.v_category_progress, public.v_zero_parts_kpi,
+  public.v_dissatisfied_metrics, public.v_dissatisfied_by_sa, public.v_top_complaints,
+  public.v_concern_vehicles, public.v_my_tasks to authenticated;
+
 -- ============ SAFE UPSERT RULE (import sathi, sarvat mahatvacha) ============
 -- ON CONFLICT (import_key) DO UPDATE kartana he columns KADHICH update karayche NAHIT:
 --   status, remark, next_followup_date, assigned_to, done_at
