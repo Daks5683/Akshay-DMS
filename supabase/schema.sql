@@ -91,7 +91,7 @@ create table public.tasks (
     and parts_amt_ex_oil is not null
     and parts_amt_ex_oil = 0) stored,
   closure_date date,                      -- JC closed date
-  due_date date not null,                 -- aapla internal due (PSF: closure+3)
+  due_date date -- nullable: zero_bill review-only, due nahi,                 -- aapla internal due (PSF: closure+3)
   dms_due_date date,                      -- company due (PSF: closure+7)
   followup_round int not null default 1,  -- 1st, 2nd follow-up
   status text not null default 'pending' check (status in (
