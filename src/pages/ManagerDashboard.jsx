@@ -4,6 +4,7 @@ import {
   CATEGORY_ORDER, CATEGORY_META, todayISO, isTaskClosed, isTaskOverdue, isDueToday,
 } from '../lib/helpers.js'
 import PeriodControls from '../components/PeriodControls.jsx'
+import ManagerCharts from '../components/ManagerCharts.jsx'
 
 const isDoneToday = (t, today) => isTaskClosed(t) && (t?.done_at || '').slice(0, 10) === today
 
@@ -17,8 +18,6 @@ function Skeleton() {
     </div>
   )
 }
-
-// Progress only: KPI + category thumbnails + completed + team progress.
 // Clicking a card opens the Tasks page filtered via onOpenCategory.
 export default function ManagerDashboard({ profile, period, setPeriod, onOpenCategory }) {
   const today = useMemo(() => todayISO(), [])
@@ -49,7 +48,6 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
   useEffect(() => { fetchData() }, [fetchData])
 
   const userMap = useMemo(() => Object.fromEntries(users.map(u => [u.id, u.name || u.mobile || 'Staff'])), [users])
-  const getUserName = useCallback((id) => !id ? 'Unassigned' : (userMap[id] || 'Team Member'), [userMap])
 
   const metrics = useMemo(() => {
     let pending = 0, overdue = 0, doneToday = 0, completedTotal = 0, dsPending = 0, dueToday = 0
@@ -74,19 +72,6 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
     }
   }, [tasks, today])
 
-  const userProgress = useMemo(() => {
-    const stats = {}
-    tasks.forEach(t => {
-      const key = t.assigned_to || 'unassigned'
-      stats[key] ||= { id: key, name: key === 'unassigned' ? 'Unassigned' : getUserName(key), pending: 0, overdue: 0, completed: 0, total: 0 }
-      stats[key].total++
-      if (isTaskClosed(t)) stats[key].completed++
-      else { stats[key].pending++; if (isTaskOverdue(t, today)) stats[key].overdue++ }
-    })
-    return Object.values(stats)
-      .map(u => ({ ...u, pct: u.total ? Math.round(u.completed / u.total * 100) : 0 }))
-      .sort((a, b) => b.overdue - a.overdue || b.pending - a.pending)
-  }, [tasks, today, getUserName])
 
   if (loading && tasks.length === 0) return <Skeleton />
 
@@ -165,82 +150,9 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
       </section>
 
 
-      {/* Progress chart */}
-      <section>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 lg:p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-            <h2 className="text-sm font-bold text-slate-800">Progress Chart</h2>
-            <div className="flex items-center gap-3">
-              <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90">
-                <circle cx="32" cy="32" r="26" fill="none" stroke="#E2E8F0" strokeWidth="8" />
-                <circle cx="32" cy="32" r="26" fill="none" stroke="#059669" strokeWidth="8" strokeLinecap="round"
-                  strokeDasharray={`${2 * Math.PI * 26}`} strokeDashoffset={`${2 * Math.PI * 26 * (1 - metrics.phaseCompletePct / 100)}`} />
-              </svg>
-              <div>
-                <p className="text-2xl font-extrabold text-[#059669]">{metrics.phaseCompletePct}%</p>
-                <p className="text-[11px] text-slate-500">Phase complete<br />{metrics.completedTotal} of {metrics.total} done</p>
-              </div>
-            </div>
-          </div>
-          <div className="mb-3 flex items-center gap-4 text-[11px] font-semibold text-slate-600">
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-[#3730A3]" />Pending</span>
-            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-[#059669]" />Completed</span>
-          </div>
-          <div className="space-y-3">
-            {CATEGORY_ORDER.filter(k => metrics.categoryPending[k] > 0 || metrics.categoryCompleted[k] > 0).map(k => {
-              const pend = metrics.categoryPending[k] || 0
-              const done = metrics.categoryCompleted[k] || 0
-              const max = Math.max(1, ...CATEGORY_ORDER.map(c => Math.max(metrics.categoryPending[c] || 0, metrics.categoryCompleted[c] || 0)))
-              return (
-                <div key={k}>
-                  <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-700 truncate">{CATEGORY_META[k].label}</span>
-                    <span className="shrink-0 text-slate-500">{pend} pending • {done} done</span>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-2.5 w-full rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#3730A3]" style={{ width: `${Math.round(pend / max * 100)}%` }} /></div>
-                    <div className="h-2.5 w-full rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#059669]" style={{ width: `${Math.round(done / max * 100)}%` }} /></div>
-                  </div>
-                </div>
-              )
-            })}
-            {metrics.total === 0 && <p className="text-xs text-slate-500">No tasks in this period.</p>}
-          </div>
-        </div>
-      </section>
-
-      {/* Team progress */}
-      <section>
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 lg:p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-slate-800">Team Progress (Who is Behind)</h2>
-            <span className="text-xs text-slate-500">{userProgress.length} members</span>
-          </div>
-          {userProgress.length === 0 ? <p className="text-xs text-slate-500">No assigned tasks for this period.</p> : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {userProgress.map(u => {
-                const behind = u.overdue > 0
-                return (
-                  <div key={u.id} className={`p-3 rounded-xl border ${behind ? 'border-red-200 bg-red-50/30' : 'border-slate-200 bg-slate-50/50'}`}>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-bold truncate">{u.name}</span>
-                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${behind ? 'bg-red-100 text-[#DC2626]' : 'bg-emerald-100 text-[#059669]'}`}>{u.pct}%</span>
-                    </div>
-                    <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-2">
-                      <div className={`h-full rounded-full ${behind ? 'bg-[#DC2626]' : 'bg-[#059669]'}`} style={{ width: `${u.pct}%` }} />
-                    </div>
-                    <div className="flex justify-between text-[11px] text-slate-600">
-                      <span>Pending: <strong>{u.pending}</strong></span>
-                      <span className={u.overdue ? 'text-[#DC2626] font-semibold' : ''}>Overdue: {u.overdue}</span>
-                      <span className="text-[#059669] font-medium">Done: {u.completed}</span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </section>
+      {/* Gemini 5 charts */}
+      <ManagerCharts tasks={tasks} today={today} period={period} userMap={userMap}
+        onSelectCategory={(cat) => open(cat)} />
     </div>
   )
 }
