@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '../lib/supabase.js';
-import { CATEGORIES, STATUSES, downloadCSV, todayISO } from '../lib/helpers.js';
+import { CATEGORIES, STATUSES, downloadCSV, todayISO, waLink } from '../lib/helpers.js';
 
 const PAGE_SIZE = 15;
 const CATEGORY_ORDER = ['psf_not_contacted','psf_dissatisfied','not_invoiced','open_jc','zero_bill','appointment_followup','paid_due','free_due','repeat_job','other'];
@@ -359,7 +359,7 @@ export default function ManagerDashboard({ profile }) {
                         {phone && (
                           <div className="flex gap-2">
                             <a href={`tel:${phone}`} className="px-3 py-1.5 rounded-lg bg-[#3730A3] text-white text-xs font-semibold">Call</a>
-                            <a href={`https://wa.me/91${phone.replace(/\D/g, '').slice(-10)}`} target="_blank" rel="noreferrer"
+                            <a href={waLink(task)} target="_blank" rel="noreferrer"
                               className="px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold">WhatsApp</a>
                           </div>
                         )}
