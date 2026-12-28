@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase.js'
 import { CATEGORIES, STATUSES, downloadCSV, todayISO } from '../lib/helpers.js'
 import TaskCard from '../components/TaskCard.jsx'
 
-const PAGE = 50
+const PAGE = 15
 export default function ManagerDashboard({ profile }) {
   const now = new Date()
   const [year, setYear] = useState(String(now.getFullYear())); const [month, setMonth] = useState(String(now.getMonth() + 1)); const [phase, setPhase] = useState('1') // Phase 1 complete karaycha aahe, mhanun default Phase 1
@@ -114,11 +114,13 @@ export default function ManagerDashboard({ profile }) {
       </div>
       {loading && <div className="grid grid-cols-3 gap-2 animate-pulse">{[1,2,3].map(i=><div key={i} className="rounded-2xl bg-slate-200 p-3 h-20" />)}</div>}
       {!loading && <>
-      <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl bg-white p-3 text-center shadow-sm"><div className="text-3xl font-black">{kpi.pending}</div><div className="text-xs font-bold">Pending</div></div>
+      <div className="grid grid-cols-3 gap-2 md:grid-cols-4">
+        <div className="rounded-2xl bg-white p-3 text-center shadow-sm border border-slate-200"><div className="text-3xl font-black">{kpi.pending}</div><div className="text-xs font-bold">Pending</div></div>
         <div className="rounded-2xl bg-red-50 p-3 text-center"><div className="text-2xl font-black text-red-700">{kpi.overdue}</div><div className="text-xs font-bold">Overdue</div></div>
         <div className="rounded-2xl bg-green-50 p-3 text-center"><div className="text-2xl font-black text-green-700">{kpi.doneToday}</div><div className="text-xs font-bold">Done Today</div></div>
+        <button onClick={() => { setCat(cat === 'psf_dissatisfied' ? 'all' : 'psf_dissatisfied'); setPage(0) }} className="hidden rounded-2xl border border-red-200 bg-red-50 p-3 text-center md:block"><div className="text-2xl font-black text-[#C8102E]">{diss?.pending ?? 0}</div><div className="text-xs font-bold text-[#C8102E]">DS Pending</div></button>
       </div>
+      {diss?.pending > 0 && <button onClick={() => { setCat(cat === 'psf_dissatisfied' ? 'all' : 'psf_dissatisfied'); setPage(0) }} className="flex w-full items-center justify-between rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs md:hidden"><span className="font-bold text-[#C8102E]">Dissatisfied: {diss.pending} pending · {diss.overdue} overdue</span><span className="font-semibold text-[#0F3D7A]">{cat === 'psf_dissatisfied' ? 'All dakhva' : 'Filter'}</span></button>}
       {unassigned.length > 0 && (
         <p className="rounded-2xl bg-red-600 p-3 font-bold text-white">⚠ {unassigned.length} Unassigned Tasks — khali assign kara</p>
       )}
