@@ -355,19 +355,45 @@ export default function ManagerDashboard({ profile }) {
           </button>
         )}
 
+
+        {/* Category thumbnails — click to open that data */}
+        <section>
+          <h2 className="mb-2 text-sm font-bold text-[#0F3D7A]">Pending by Category <span className="text-[11px] font-normal text-slate-500">— tap a card to open</span></h2>
+          {loadingMeta ? (
+            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-5">{[1,2,3,4,5].map(i=><Skeleton key={i} className="h-28" />)}</div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-5">
+              {aggregates.categories.map((cat) => {
+                const isActive = category === cat.key;
+                return (
+                  <button key={cat.key} type="button"
+                    onClick={() => { setCategory(isActive ? "ALL" : cat.key); setPage(1); document.getElementById("task-list")?.scrollIntoView({ behavior: "smooth" }); }}
+                    className={`rounded-2xl border p-4 text-left shadow-sm transition active:scale-[.98] ${isActive ? "border-[#0F3D7A] bg-[#0F3D7A] text-white" : "border-slate-200 bg-white hover:border-[#0F3D7A]"}`}>
+                    <p className={`text-[11px] font-bold uppercase tracking-wide ${isActive ? "text-blue-100" : "text-slate-500"}`}>{cat.label}</p>
+                    <p className={`mt-1 text-4xl font-extrabold ${isActive ? "text-white" : cat.key === "psf_dissatisfied" ? "text-[#C8102E]" : "text-[#0F3D7A]"}`}>{cat.pending}</p>
+                    <p className={`mt-1 text-[11px] font-semibold ${isActive ? "text-blue-100" : "text-slate-500"}`}>
+                      {cat.isZeroBill ? "Review only" : cat.overdue > 0 ? `${cat.overdue} overdue` : "On track"} · {isActive ? "Showing below" : "Tap to open →"}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         <section className="grid gap-4 lg:grid-cols-12">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-5">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-bold text-[#0F3D7A]">Category breakdown</h2>
-                <p className="text-[11px] text-slate-500">Bar var tap karun filter kara</p>
+                <p className="text-[11px] text-slate-500">Tap to filter</p>
               </div>
               {category !== "ALL" && <button type="button" onClick={() => { setCategory("ALL"); setPage(1); }} className="text-xs font-semibold text-[#C8102E]">Clear</button>}
             </div>
             {loadingMeta ? (
               <div className="space-y-3"><Skeleton className="h-7" /><Skeleton className="h-7" /><Skeleton className="h-7" /><Skeleton className="h-7" /></div>
             ) : aggregates.categories.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-500">Ya phase madhe data nahi.</p>
+              <p className="py-6 text-center text-xs text-slate-500">No data in this phase.</p>
             ) : (
               <div className="space-y-3">
                 {aggregates.categories.map((cat) => {
@@ -397,7 +423,7 @@ export default function ManagerDashboard({ profile }) {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-[#0F3D7A]">User-wise workload & closure</h2>
-                <p className="text-[11px] text-slate-500">Team chi gati (SA, CCE, Appointment, Technicians)</p>
+                <p className="text-[11px] text-slate-500">SA, CCE, Appointment, Technicians</p>
               </div>
               <div className="flex items-center gap-1.5">
                 <button type="button" onClick={() => { setUserFilter(userFilter === "UNASSIGNED" ? "ALL" : "UNASSIGNED"); setPage(1); }}
@@ -456,7 +482,7 @@ export default function ManagerDashboard({ profile }) {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section id="task-list" className="rounded-2xl border border-slate-200 bg-white shadow-sm scroll-mt-24">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
             <div>
               <h2 className="text-sm font-bold text-[#0F3D7A]">Follow-up tasks ({totalCount})</h2>
