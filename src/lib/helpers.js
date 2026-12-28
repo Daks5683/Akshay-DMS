@@ -61,3 +61,25 @@ export const downloadCSV = (rows, filename) => {
   a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }))
   a.download = filename; a.click(); URL.revokeObjectURL(a.href)
 }
+
+export const CATEGORY_ORDER = ['psf_not_contacted','psf_dissatisfied','not_invoiced','open_jc','zero_bill','appointment_followup','paid_due','free_due','repeat_job','other']
+export const CATEGORY_META = {
+  appointment_followup: { label: 'Appointment Follow-up', accent: 'border-indigo-200 bg-indigo-50/40 text-indigo-700', dot: 'bg-indigo-600' },
+  psf_not_contacted: { label: 'PSF Call Pending', accent: 'border-sky-200 bg-sky-50/40 text-sky-700', dot: 'bg-sky-600' },
+  psf_dissatisfied: { label: 'Dissatisfied — SA Attend', accent: 'border-red-200 bg-red-50/40 text-red-700', dot: 'bg-red-600' },
+  not_invoiced: { label: 'JC Not Invoiced', accent: 'border-amber-200 bg-amber-50/40 text-amber-700', dot: 'bg-amber-600' },
+  open_jc: { label: 'Open JC — Not Closed', accent: 'border-orange-200 bg-orange-50/40 text-orange-700', dot: 'bg-orange-600' },
+  zero_bill: { label: 'Zero Parts Billing (Review)', accent: 'border-slate-200 bg-slate-100/70 text-slate-700', dot: 'bg-slate-500' },
+  paid_due: { label: 'Paid Service Due', accent: 'border-teal-200 bg-teal-50/40 text-teal-700', dot: 'bg-teal-600' },
+  free_due: { label: 'Free Service Due', accent: 'border-cyan-200 bg-cyan-50/40 text-cyan-700', dot: 'bg-cyan-600' },
+  repeat_job: { label: 'Repeat Job', accent: 'border-rose-200 bg-rose-50/40 text-rose-700', dot: 'bg-rose-600' },
+  other: { label: 'Other', accent: 'border-slate-200 bg-slate-50 text-slate-600', dot: 'bg-slate-400' },
+}
+export const isTaskClosed = (t) => t?.status === 'done' || t?.status === 'not_interested'
+export const isTaskOverdue = (t, today) => {
+  if (isTaskClosed(t) || t?.category === 'zero_bill') return false
+  const due = (t?.next_followup_date || t?.due_date || '').slice(0, 10)
+  return Boolean(due && due < today)
+}
+export const categoryLabel = (key) => CATEGORY_META[key]?.label || CATEGORIES[key] || key
+export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
