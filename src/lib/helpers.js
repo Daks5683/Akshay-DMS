@@ -1,9 +1,9 @@
 export const CATEGORIES = {
   appointment_followup: 'Appointment Follow-up',
-  psf_not_contacted: 'PSF Not Contacted',
+  psf_not_contacted: 'PSF Call Pending',
   psf_dissatisfied: 'Dissatisfied Customer',
   not_invoiced: 'Not Invoiced JC',
-  open_jc: 'Open JC',
+  open_jc: 'Open JC — Not Closed',
   zero_bill: 'Zero Parts Billing',
   paid_due: 'Paid Due',
   free_due: 'Free Due',
