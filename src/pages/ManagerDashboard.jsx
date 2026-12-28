@@ -307,7 +307,7 @@ export default function ManagerDashboard({ profile }) {
             </div>
           </div>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Customer name, JC no, Regn no, Mobile shodha..." className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs focus:border-[#0F3D7A] focus:bg-white focus:outline-none" />
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Customer name, JC no, Regn no, Search..." className="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs focus:border-[#0F3D7A] focus:bg-white focus:outline-none" />
             {(category !== "ALL" || userFilter !== "ALL" || status !== "pending" || search) && (
               <button type="button" onClick={() => { setCategory("ALL"); setUserFilter("ALL"); setStatus("pending"); setSearch(""); setPage(1); }} className="rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Reset filters</button>
             )}
@@ -436,7 +436,7 @@ export default function ManagerDashboard({ profile }) {
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-slate-900">{u.name}</span>
                           <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">{u.role}</span>
-                          {isLagging && <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-[#C8102E]">Mage aahe</span>}
+                          {isLagging && <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-[#C8102E]">Behind</span>}
                         </div>
                         <div className="flex items-center gap-2.5 font-semibold">
                           <span className="text-[#0F3D7A]">Pending {u.pending}</span>

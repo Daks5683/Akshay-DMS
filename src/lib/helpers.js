@@ -13,10 +13,10 @@ export const CATEGORIES = {
 // Schema status values (supabase/schema.sql) — labels Roman Marathi + English
 export const STATUSES = {
   pending: 'Pending',
-  call_not_picked: 'Call nahi uchalla',
-  appointment_confirmed: 'Appointment Confirm',
-  next_date: 'Customer yeinar / Next Date',
-  attended: 'Attended (Customer aala)',
+  call_not_picked: 'Call Not Picked',
+  appointment_confirmed: 'Appointment Confirmed',
+  next_date: 'Next Date',
+  attended: 'Attended',
   done: 'Done / Closed',
   not_interested: 'Not Interested'
 }

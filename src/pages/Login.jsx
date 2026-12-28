@@ -27,7 +27,7 @@ export default function Login() {
     }
   }
   return (
-    <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-kred via-white to-blue-100">
+    <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-[#0F3D7A] via-white to-blue-100">
       <form onSubmit={submit} className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl">
         <div className="text-center mb-5">
           <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-2xl bg-kred text-3xl font-black text-white">K</div>

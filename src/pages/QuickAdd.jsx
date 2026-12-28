@@ -23,7 +23,7 @@ export default function QuickAdd({ profile }) {
     })
     setBusy(false)
     if (error) { setMsg('Add zala nahi: ' + error.message); return }
-    setMsg('Task add zala ✓ Maze Tasks madhe disel.')
+    setMsg('Task add zala ✓ My Tasks madhe disel.')
     setForm({ customer_name: '', customer_mobile: '', regn_no: '', model_raw: '', category: form.category, problem: '', due_date: todayISO() })
   }
   return (
@@ -45,7 +45,7 @@ export default function QuickAdd({ profile }) {
         <label className="block font-semibold">Problem / Note<textarea rows="2" value={form.problem} onChange={e => set('problem', e.target.value)} /></label>
         <label className="block font-semibold">Due Date<input type="date" value={form.due_date} onChange={e => set('due_date', e.target.value)} /></label>
         {msg && <p className={`rounded-xl p-3 font-semibold ${msg.includes('✓') ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg}</p>}
-        <button className="btn bg-kred w-full text-lg" disabled={busy}>{busy ? 'Add hotay…' : 'Task Add kara'}</button>
+        <button className="btn bg-kred w-full text-lg" disabled={busy}>{busy ? 'Adding…' : 'Add Task'}</button>
       </form>
     </section>
   )

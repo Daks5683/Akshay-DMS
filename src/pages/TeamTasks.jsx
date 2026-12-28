@@ -61,7 +61,7 @@ export default function TeamTasks({ profile }) {
   return (
     <section>
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-black">Maze Tasks</h2>
+        <h2 className="text-xl font-black">My Tasks</h2>
         <button className="chip bg-white" onClick={load}>↻ Refresh</button>
       </div>
       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
@@ -74,20 +74,20 @@ export default function TeamTasks({ profile }) {
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         <select value={year} onChange={e => setYear(e.target.value)}>
-          <option value="all">Year: Sagale</option>
+          <option value="all">Year: All</option>
           {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
         <select value={month} onChange={e => setMonth(e.target.value)}>
-          <option value="all">Month: Sagale</option>
+          <option value="all">Month: All</option>
           {Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{new Date(2000, i).toLocaleString('en', { month: 'short' })}</option>)}
         </select>
         <select value={phase} onChange={e => setPhase(e.target.value)}>
-          <option value="all">Phase: Sagale</option><option value="1">Phase 1 (1–15)</option><option value="2">Phase 2 (16–31)</option>
+          <option value="all">Phase: All</option><option value="1">Phase 1 (1–15)</option><option value="2">Phase 2 (16–31)</option>
         </select>
       </div>
       <input className="mt-3" placeholder="Search: customer / JC / regn / mobile" value={search} onChange={e => setSearch(e.target.value)} />
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
-        <button className={`chip ${category === 'all' ? 'bg-kred text-white border-kred' : 'bg-white'}`} onClick={() => setCategory('all')}>Sagale</button>
+        <button className={`chip ${category === 'all' ? 'bg-kred text-white border-kred' : 'bg-white'}`} onClick={() => setCategory('all')}>All</button>
         {categories.map(c => (
           <button key={c} className={`chip ${category === c ? 'bg-kred text-white border-kred' : 'bg-white'}`} onClick={() => setCategory(c)}>
             {CATEGORIES[c] || c}

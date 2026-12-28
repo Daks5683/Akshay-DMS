@@ -13,8 +13,8 @@ function UpdateBanner() {
   if (!needRefresh) return null
   return (
     <div className="fixed bottom-3 left-3 right-3 z-50 flex items-center justify-between gap-2 rounded-2xl bg-slate-900 p-3 text-white shadow-xl sm:left-auto sm:right-4 sm:w-96">
-      <span className="font-semibold text-sm">Navin update available aahe</span>
-      <button className="btn bg-kred !py-2" onClick={() => updateServiceWorker(true)}>Refresh kara</button>
+      <span className="font-semibold text-sm">New update available</span>
+      <button className="btn bg-kred !py-2" onClick={() => updateServiceWorker(true)}>Refresh</button>
     </div>
   )
 }
@@ -66,12 +66,12 @@ export default function App() {
 
   const isManager = profile.role === 'manager'
   const tabs = isManager
-    ? [['dashboard', 'Dashboard'], ['users', 'Users'], ['import', 'Import'], ['tasks', 'Maze Tasks'], ['quick', '+ Quick Add']]
-    : [['tasks', 'Maze Tasks'], ['quick', '+ Quick Add']]
+    ? [['dashboard', 'Dashboard'], ['users', 'Users'], ['import', 'Import'], ['tasks', 'My Tasks'], ['quick', '+ Quick Add']]
+    : [['tasks', 'My Tasks'], ['quick', '+ Quick Add']]
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 bg-gradient-to-r from-kred to-kblue text-white shadow">
+      <header className="sticky top-0 z-40 bg-gradient-to-r from-[#0F3D7A] to-[#155AAD] text-white shadow">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3">
           <div>
             <div className="font-black leading-tight">KALAMKAR MOTORS</div>
