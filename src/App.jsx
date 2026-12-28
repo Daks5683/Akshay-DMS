@@ -8,6 +8,7 @@ import QuickAdd from './pages/QuickAdd.jsx'
 import ManagerDashboard from './pages/ManagerDashboard.jsx'
 import ImportPage from './pages/ImportPage.jsx'
 import Users from './pages/Users.jsx'
+import Appointments from './pages/Appointments.jsx'
 
 function UpdateBanner() {
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
@@ -32,6 +33,7 @@ const ICONS = {
   users: 'M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 015-3.87m6-1.13a4 4 0 10-4-4m4 4a4 4 0 01-4-4m4 4v.01',
   import: 'M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4',
   quick: 'M12 5v14M5 12h14',
+  appointments: 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z',
 }
 
 export default function App() {
@@ -86,11 +88,11 @@ export default function App() {
 
   const isManager = profile.role === 'manager'
   const nav = isManager
-    ? [['dashboard', 'Dashboard'], ['tasks', 'Tasks'], ['completed', 'Completed'], ['users', 'Users'], ['import', 'Import'], ['quick', 'Quick Add']]
-    : [['tasks', 'My Tasks'], ['quick', 'Quick Add']]
+    ? [['dashboard', 'Dashboard'], ['appointments', 'Appointments'], ['tasks', 'Tasks'], ['completed', 'Completed'], ['users', 'Users'], ['import', 'Import'], ['quick', 'Quick Add']]
+    : [['appointments', 'Appointments'], ['tasks', 'My Tasks'], ['quick', 'Quick Add']]
   const titles = {
     dashboard: 'Dashboard', tasks: isManager ? 'Tasks' : 'My Tasks', completed: 'Completed Tasks',
-    users: 'Users', import: 'Import', quick: 'Quick Add',
+    users: 'Users', import: 'Import', quick: 'Quick Add', appointments: 'Appointments',
   }
 
   const go = (key) => {
@@ -161,6 +163,7 @@ export default function App() {
           {tab === 'import' && isManager && <ImportPage profile={profile} />}
           {tab === 'users' && isManager && <Users profile={profile} />}
           {tab === 'quick' && <QuickAdd profile={profile} />}
+          {tab === 'appointments' && <Appointments profile={profile} />}
         </main>
       </div>
 
