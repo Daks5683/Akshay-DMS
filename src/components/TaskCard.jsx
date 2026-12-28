@@ -65,6 +65,16 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
 
       <button className="mt-3 w-full rounded-xl bg-slate-100 py-2 text-sm font-bold text-slate-700" onClick={() => setOpen(!open)}>{open ? '▲ Close' : '▼ Update Status / Remark'}</button>
       {open && <>
+      {task.category === 'psf_not_contacted' && (
+        <div className="mt-3 rounded-xl bg-blue-50 p-3">
+          <p className="text-sm font-bold text-[#0F3D7A]">Customer Voice</p>
+          <textarea rows="2" className="mt-1" value={remark} onChange={e => setRemark(e.target.value)} placeholder="Customer kay mhnala? Voice / problem liha" />
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button className="btn bg-emerald-600" disabled={saving} onClick={async () => { setSaving(true); const { error } = await supabase.from('tasks').update({ status: 'done', remark: ('Satisfied: ' + remark).trim() }).eq('id', task.id); setSaving(false); if (error) setMsg(error.message); else { setMsg('Satisfied — Closed ✓'); onSaved?.(); } }}>✓ Satisfied</button>
+            <button className="btn bg-[#C8102E]" disabled={saving} onClick={async () => { setSaving(true); const sa = (profiles || []).find(x => x.role === 'service_advisor' && x.is_active); const upd = { category: 'psf_dissatisfied', status: 'pending', remark: ('Dissatisfied — Customer Voice: ' + remark).trim() }; if (sa) upd.assigned_to = sa.id; const { error } = await supabase.from('tasks').update(upd).eq('id', task.id); setSaving(false); if (error) setMsg(error.message); else { setMsg(sa ? 'Dissatisfied — Service Advisor kade gela ✓' : 'Dissatisfied — Manager kade, SA assign kara'); onSaved?.(); } }}>✗ Dissatisfied → SA</button>
+          </div>
+        </div>
+      )}
       <label className="mt-3 block text-sm font-semibold">Status
         <select value={status} onChange={e => setStatus(e.target.value)}>
           {Object.entries(STATUSES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
