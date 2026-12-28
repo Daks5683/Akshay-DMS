@@ -12,7 +12,7 @@ export default function ManagerDashboard({ profile }) {
   const [diss, setDiss] = useState(null); const [unassigned, setUnassigned] = useState([])
   const [tasks, setTasks] = useState([]); const [page, setPage] = useState(0); const [total, setTotal] = useState(0)
   const [search, setSearch] = useState(''); const [cat, setCat] = useState('all'); const [status, setStatus] = useState('pending')
-  const [error, setError] = useState(''); const [msg, setMsg] = useState('')
+  const [error, setError] = useState(''); const [msg, setMsg] = useState(''); const [loading, setLoading] = useState(true)
   const periodActive = year !== 'all' || month !== 'all' || phase !== 'all'
 
   const loadSummary = useCallback(async () => {
@@ -67,7 +67,7 @@ export default function ManagerDashboard({ profile }) {
     if (month !== 'all') uq = uq.eq('period_month', +month)
     if (phase !== 'all') uq = uq.eq('phase', +phase)
     const { data: un } = await uq.order('overdue_days', { ascending: false }).limit(100)
-    setUnassigned(un || [])
+    setUnassigned(un || []); setLoading(false)
   }, [year, month, phase, periodActive])
 
   const loadTasks = useCallback(async () => {
@@ -112,8 +112,10 @@ export default function ManagerDashboard({ profile }) {
         <h2 className="text-xl font-black">Manager Dashboard</h2>
         <button className="btn bg-kblue !py-2" onClick={backup}>⬇ Backup CSV</button>
       </div>
+      {loading && <div className="grid grid-cols-3 gap-2 animate-pulse">{[1,2,3].map(i=><div key={i} className="rounded-2xl bg-slate-200 p-3 h-20" />)}</div>}
+      {!loading && <>
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl bg-white p-3 text-center"><div className="text-2xl font-black">{kpi.pending}</div><div className="text-xs font-bold">Pending</div></div>
+        <div className="rounded-2xl bg-white p-3 text-center shadow-sm"><div className="text-3xl font-black">{kpi.pending}</div><div className="text-xs font-bold">Pending</div></div>
         <div className="rounded-2xl bg-red-50 p-3 text-center"><div className="text-2xl font-black text-red-700">{kpi.overdue}</div><div className="text-xs font-bold">Overdue</div></div>
         <div className="rounded-2xl bg-green-50 p-3 text-center"><div className="text-2xl font-black text-green-700">{kpi.doneToday}</div><div className="text-xs font-bold">Done Today</div></div>
       </div>
@@ -133,20 +135,21 @@ export default function ManagerDashboard({ profile }) {
           <option value="all">Phase: Sagale</option><option value="1">Phase 1 (1–15)</option><option value="2">Phase 2 (16–31)</option>
         </select>
       </div>
+      </>}
       {msg && <p className="rounded-xl bg-blue-50 p-3 font-semibold text-blue-800">{msg}</p>}
       {error && <p className="rounded-xl bg-red-50 p-3 font-semibold text-red-700">{error}</p>}
 
       <div className="rounded-2xl bg-white p-3 shadow-sm overflow-x-auto">
         <h3 className="font-black mb-2">User-wise Progress</h3>
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-slate-500"><th className="py-1">Nav</th><th>Pending</th><th>Overdue</th><th>Done</th><th>Done Today</th><th>Progress</th></tr></thead>
+          <thead><tr className="text-left text-slate-500"><th className="py-1">Nav</th><th>Pending</th><th>Overdue</th><th>Done</th><th className="hidden sm:table-cell">Done Today</th><th>Progress</th></tr></thead>
           <tbody>
             {userRows.map(r => (
               <tr key={r.id} className="border-t">
                 <td className="py-2 font-semibold">{r.name}<span className="block text-xs font-normal text-slate-500">{r.role}</span></td>
                 <td className="font-bold">{r.pending}</td>
                 <td className={+r.overdue ? 'font-bold text-red-700' : ''}>{r.overdue}</td>
-                <td>{r.done}</td><td>{r.done_today}</td>
+                <td>{r.done}</td><td className="hidden sm:table-cell">{r.done_today}</td>
                 <td><div className="h-2 w-16 rounded bg-slate-200"><div className="h-2 rounded bg-green-600" style={{ width: `${Math.min(100, +r.progress_pct || 0)}%` }} /></div>{r.progress_pct}%</td>
               </tr>
             ))}
@@ -157,12 +160,12 @@ export default function ManagerDashboard({ profile }) {
 
       <div className="grid gap-3 md:grid-cols-2">
         <div className="rounded-2xl bg-white p-3 shadow-sm">
-          <h3 className="font-black mb-2">Category-wise</h3>
+          <h3 className="font-black mb-2">Category-wise <span className="text-xs font-normal text-slate-500">(tap = filter)</span></h3>
           {catRows.sort((a, b) => b.pending - a.pending).map(r => (
-            <div key={r.category} className="flex justify-between border-t py-2 text-sm">
-              <span className="font-semibold">{CATEGORIES[r.category] || r.category}</span>
-              <span>Pending <b>{r.pending}</b> • <span className="text-red-700">Overdue {r.overdue}</span> • Done {r.done}</span>
-            </div>
+            <button key={r.category} onClick={() => { setCat(cat === r.category ? 'all' : r.category); setPage(0) }} className={`w-full border-t py-2 text-left text-sm rounded-lg px-2 ${cat === r.category ? 'bg-blue-50 ring-1 ring-kblue' : ''}`}>
+              <span className="flex justify-between"><span className="font-semibold">{CATEGORIES[r.category] || r.category}</span><span>Pending <b>{r.pending}</b> • <span className="text-red-700 font-bold">Overdue {r.overdue}</span> • Done {r.done}</span></span>
+              <span className="mt-1 block h-2 rounded bg-slate-200"><span className="block h-2 rounded bg-kred" style={{ width: `${r.pending ? Math.round(100 * r.overdue / r.pending) : 0}%` }} /></span>
+            </button>
           ))}
           {catRows.length === 0 && <p className="text-sm text-slate-500">Data nahi</p>}
         </div>
@@ -204,7 +207,7 @@ export default function ManagerDashboard({ profile }) {
             {Object.entries(STATUSES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </div>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {tasks.map(t => <TaskCard key={t.id + t.updated_at} task={t} profiles={profiles} onReassign={reassign} onSaved={() => { loadSummary(); loadTasks() }} />)}
         </div>
         {tasks.length === 0 && <p className="mt-4 rounded-2xl bg-white p-5 text-center font-semibold">Tasks nahit</p>}

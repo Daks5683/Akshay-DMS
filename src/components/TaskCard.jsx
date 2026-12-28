@@ -8,6 +8,7 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
   const [nextDate, setNextDate] = useState(task.next_followup_date || '')
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
+  const [open, setOpen] = useState(false)
   const mob = cleanMobile(task.customer_mobile)
   const wa = waLink(task)
   const isReviewOnly = task.category === 'zero_bill'
@@ -55,13 +56,15 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {mob
-          ? <a className="btn bg-kblue" href={`tel:+91${mob}`}>📞 Call {mob}</a>
+          ? <a className="btn bg-kblue" href={`tel:+91${mob}`}>📞 Call kara</a>
           : <span className="btn bg-slate-300 text-slate-600">Mobile nahi</span>}
         {wa
           ? <a className="btn bg-green-600" href={wa} target="_blank" rel="noreferrer">WhatsApp</a>
           : <span className="btn bg-slate-300 text-slate-600">WhatsApp nahi</span>}
       </div>
 
+      <button className="mt-3 w-full rounded-xl bg-slate-100 py-2 text-sm font-bold text-slate-700" onClick={() => setOpen(!open)}>{open ? '▲ Band kara' : '▼ Status / Remark update kara'}</button>
+      {open && <>
       <label className="mt-3 block text-sm font-semibold">Status
         <select value={status} onChange={e => setStatus(e.target.value)}>
           {Object.entries(STATUSES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -83,6 +86,7 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
       )}
       {msg && <p className={`mt-2 text-sm font-semibold ${msg.startsWith('Save zala') ? 'text-green-700' : 'text-red-700'}`}>{msg}</p>}
       <button className="btn bg-kred w-full mt-3" disabled={saving} onClick={save}>{saving ? 'Save hotay…' : 'Save kara'}</button>
+      </>}
     </article>
   )
 }

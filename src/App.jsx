@@ -79,7 +79,7 @@ export default function App() {
           </div>
           <button className="rounded-xl bg-white/20 px-3 py-2 font-bold" onClick={() => supabase.auth.signOut()}>Logout</button>
         </div>
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 pb-2">
+        <nav className="mx-auto hidden max-w-7xl gap-1 overflow-x-auto px-3 pb-2 sm:flex">
           {tabs.map(([key, label]) => (
             <button key={key} onClick={() => setTab(key)}
               className={`whitespace-nowrap rounded-full px-4 py-2 font-bold ${tab === key ? 'bg-white text-kred' : 'bg-white/20 text-white'}`}>
@@ -88,13 +88,18 @@ export default function App() {
           ))}
         </nav>
       </header>
-      <main className="mx-auto max-w-7xl p-3 pb-16">
+      <main className="mx-auto max-w-7xl p-3 pb-24 sm:pb-16">
         {tab === 'dashboard' && isManager && <ManagerDashboard profile={profile} />}
         {tab === 'import' && isManager && <ImportPage profile={profile} />}
         {tab === 'users' && isManager && <Users profile={profile} />}
         {tab === 'tasks' && <TeamTasks profile={profile} />}
         {tab === 'quick' && <QuickAdd profile={profile} />}
       </main>
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid bg-white shadow-[0_-2px_12px_rgba(0,0,0,.12)] sm:hidden" style={{gridTemplateColumns:`repeat(${tabs.length},1fr)`}}>
+        {tabs.map(([key,label])=>(
+          <button key={key} onClick={()=>setTab(key)} className={`py-3 text-[11px] font-bold ${tab===key?'text-kred border-t-4 border-kred':'text-slate-500 border-t-4 border-transparent'}`}>{label.replace('+ ','')}</button>
+        ))}
+      </nav>
       <UpdateBanner />
     </div>
   )
