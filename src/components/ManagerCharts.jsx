@@ -42,6 +42,7 @@ export function computeDashboardCharts(tasks = [], today, period, userMap = {}) 
     else if (cat === 'psf_not_contacted' && !closed) psf.pending += 1
 
     const uid = t.assigned_to || 'unassigned'
+    if (uid !== 'unassigned' && !userMap[uid]) continue // manager hidden from team progress
     const u = users.get(uid) || {
       id: uid,
       name: uid === 'unassigned' ? 'Unassigned' : (userMap[uid] || 'Team Member'),

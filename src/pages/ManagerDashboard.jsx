@@ -47,7 +47,7 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  const userMap = useMemo(() => Object.fromEntries(users.map(u => [u.id, u.name || u.mobile || 'Staff'])), [users])
+  const userMap = useMemo(() => Object.fromEntries(users.filter(u => u.role !== 'manager').map(u => [u.id, u.name || u.mobile || 'Staff'])), [users])
 
   const metrics = useMemo(() => {
     let pending = 0, overdue = 0, doneToday = 0, completedTotal = 0, dsPending = 0, dueToday = 0
