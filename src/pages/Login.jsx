@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { LOGO_URL } from '../lib/logo.js'
 
 export default function Login() {
   const [mobile, setMobile] = useState('')
@@ -30,7 +31,7 @@ export default function Login() {
     <main className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-[#0F3D7A] via-white to-blue-100">
       <form onSubmit={submit} className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl">
         <div className="text-center mb-5">
-          <img src="/logo.jpg" alt="Kalamkar Motors" className="mx-auto mb-2 h-20 w-20 rounded-2xl object-cover border border-slate-200" />
+          <img src={LOGO_URL} alt="Kalamkar Motors" className="mx-auto mb-2 h-20 w-20 rounded-2xl object-cover border border-slate-200" />
           <h1 className="text-2xl font-black">KALAMKAR MOTORS</h1>
           <p className="text-sm font-semibold text-kblue">Phursungi Service • Follow-up</p>
         </div>

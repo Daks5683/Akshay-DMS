@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { supabase, envReady } from './lib/supabase.js'
+import { LOGO_URL } from './lib/logo.js'
 import Login from './pages/Login.jsx'
 import TeamTasks from './pages/TeamTasks.jsx'
 import TasksPage from './pages/TasksPage.jsx'
@@ -87,9 +88,10 @@ export default function App() {
   )
 
   const isManager = profile.role === 'manager'
+  // [key, full label (sidebar), short label (mobile bottom nav)]
   const nav = isManager
-    ? [['dashboard', 'Dashboard'], ['appointments', 'Appointments'], ['tasks', 'Tasks'], ['completed', 'Completed'], ['users', 'Users'], ['import', 'Import'], ['quick', 'Quick Add']]
-    : [['appointments', 'Appointments'], ['tasks', 'My Tasks'], ['quick', 'Quick Add']]
+    ? [['dashboard', 'Dashboard', 'Home'], ['appointments', 'Appointments', 'Appts'], ['tasks', 'Tasks', 'Tasks'], ['completed', 'Completed', 'Done'], ['users', 'Users', 'Users'], ['import', 'Import', 'Import'], ['quick', 'Quick Add', 'Add']]
+    : [['appointments', 'Appointments', 'Appts'], ['tasks', 'My Tasks', 'Tasks'], ['quick', 'Quick Add', 'Add']]
   const titles = {
     dashboard: 'Dashboard', tasks: isManager ? 'Tasks' : 'My Tasks', completed: 'Completed Tasks',
     users: 'Users', import: 'Import', quick: 'Quick Add', appointments: 'Appointments',
@@ -113,7 +115,7 @@ export default function App() {
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white border-r border-slate-200">
         <div className="px-5 py-5 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <img src="/logo.jpg" alt="Kalamkar Motors" className="h-10 w-10 rounded-xl object-cover border border-slate-200" />
+            <img src={LOGO_URL} alt="Kalamkar Motors" className="h-10 w-10 rounded-xl object-cover border border-slate-200" />
             <div>
               <div className="font-black leading-tight">KALAMKAR MOTORS</div>
               <div className="text-[11px] text-slate-500">Phursungi Service Follow-up</div>
@@ -168,12 +170,11 @@ export default function App() {
       </div>
 
       {/* Bottom nav (mobile) */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid bg-white border-t border-slate-200 shadow-[0_-2px_12px_rgba(0,0,0,.08)] lg:hidden"
-        style={{ gridTemplateColumns: `repeat(${nav.length},1fr)` }}>
-        {nav.map(([key, label]) => (
-          <button key={key} onClick={() => go(key)}
-            className={`flex flex-col items-center gap-0.5 py-2 text-[10px] font-bold ${tab === key ? 'text-[#3730A3]' : 'text-slate-500'}`}>
-            <Icon d={ICONS[key]} />{label}
+      <nav className="fixed bottom-0 left-0 right-0 z-40 flex overflow-x-auto bg-white border-t border-slate-200 shadow-[0_-2px_12px_rgba(0,0,0,.08)] lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {nav.map(([key, , shortLabel]) => (
+          <button key={key} onClick={() => go(key)} aria-label={shortLabel}
+            className={`flex min-w-[52px] flex-1 flex-col items-center gap-0.5 whitespace-nowrap px-1 py-2 text-[10px] font-bold ${tab === key ? 'text-[#3730A3]' : 'text-slate-500'}`}>
+            <Icon d={ICONS[key]} />{shortLabel}
           </button>
         ))}
       </nav>
