@@ -48,7 +48,7 @@ export default function ManagerDashboard({ profile }) {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [phase, setPhase] = useState('phase1');
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('none');
   const [statusFilter, setStatusFilter] = useState('all');
   const [mobileTab, setMobileTab] = useState('overview');
   const [expandedId, setExpandedId] = useState(null);
@@ -298,7 +298,8 @@ export default function ManagerDashboard({ profile }) {
           </div>
         </section>
 
-        <section id="task-list-section" >
+        {categoryFilter !== 'none' && (
+        <section id="task-list-section">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2.5 justify-between">
               <div className="flex items-center gap-2">
@@ -413,6 +414,7 @@ export default function ManagerDashboard({ profile }) {
             )}
           </div>
         </section>
+        )}
       </main>
 
     </div>
