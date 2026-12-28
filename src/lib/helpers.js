@@ -83,3 +83,8 @@ export const isTaskOverdue = (t, today) => {
 }
 export const categoryLabel = (key) => CATEGORY_META[key]?.label || CATEGORIES[key] || key
 export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+
+export const isDueToday = (t, today) => {
+  if (isTaskClosed(t) || t?.category === 'zero_bill') return false
+  return (t?.due_date || '').slice(0, 10) === today || (t?.next_followup_date || '').slice(0, 10) === today
+}

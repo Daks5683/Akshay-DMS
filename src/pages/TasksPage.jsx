@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import {
   STATUSES, CATEGORY_ORDER, downloadCSV, todayISO, waLink,
-  isTaskClosed, isTaskOverdue, categoryLabel,
+  isTaskClosed, isTaskOverdue, isDueToday, categoryLabel,
 } from '../lib/helpers.js'
 import PeriodControls from '../components/PeriodControls.jsx'
 
@@ -59,6 +59,7 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
       if (categoryFilter === 'completed') { if (!closed) return false }
       else if (categoryFilter !== 'all') { if (closed || (t.category || 'other') !== categoryFilter) return false }
       if (statusFilter === 'overdue') { if (!isTaskOverdue(t, today)) return false }
+      else if (statusFilter === 'due_today') { if (!isDueToday(t, today)) return false }
       else if (statusFilter !== 'all' && t.status !== statusFilter) return false
       if (q) {
         const hay = [t.customer_name, t.customer_mobile, t.regn_no, t.model_group, t.model_raw, t.jc_no, t.remark, getUserName(t.assigned_to)]
@@ -119,7 +120,8 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
     CustomerVoice: t.remark || '',
   })), `kalamkar-tasks-${period.year}-${period.month}-${period.phase}.csv`)
 
-  const title = categoryFilter === 'completed' ? 'Completed Tasks'
+  const title = statusFilter === 'due_today' ? 'Due Today Tasks'
+    : categoryFilter === 'completed' ? 'Completed Tasks'
     : categoryFilter === 'all' ? 'All Tasks' : categoryLabel(categoryFilter)
 
   return (
@@ -151,6 +153,7 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="!w-auto text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2">
               <option value="all">All Statuses</option>
               <option value="overdue">Overdue Only</option>
+              <option value="due_today">Due Today</option>
               {statusOptions.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </div>

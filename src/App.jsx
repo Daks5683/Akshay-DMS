@@ -111,7 +111,7 @@ export default function App() {
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:h-screen lg:sticky lg:top-0 bg-white border-r border-slate-200">
         <div className="px-5 py-5 border-b border-slate-100">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3730A3] text-lg font-black text-white">K</div>
+            <img src="/logo.jpg" alt="Kalamkar Motors" className="h-10 w-10 rounded-xl object-cover border border-slate-200" />
             <div>
               <div className="font-black leading-tight">KALAMKAR MOTORS</div>
               <div className="text-[11px] text-slate-500">Phursungi Service Follow-up</div>

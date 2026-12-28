@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import {
-  CATEGORY_ORDER, CATEGORY_META, todayISO, isTaskClosed, isTaskOverdue,
+  CATEGORY_ORDER, CATEGORY_META, todayISO, isTaskClosed, isTaskOverdue, isDueToday,
 } from '../lib/helpers.js'
 import PeriodControls from '../components/PeriodControls.jsx'
 
@@ -52,22 +52,24 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
   const getUserName = useCallback((id) => !id ? 'Unassigned' : (userMap[id] || 'Team Member'), [userMap])
 
   const metrics = useMemo(() => {
-    let pending = 0, overdue = 0, doneToday = 0, completedTotal = 0, dsPending = 0
+    let pending = 0, overdue = 0, doneToday = 0, completedTotal = 0, dsPending = 0, dueToday = 0
     const categoryPending = Object.fromEntries(CATEGORY_ORDER.map(c => [c, 0]))
     const categoryOverdue = Object.fromEntries(CATEGORY_ORDER.map(c => [c, 0]))
+    const categoryCompleted = Object.fromEntries(CATEGORY_ORDER.map(c => [c, 0]))
     tasks.forEach(t => {
-      if (isTaskClosed(t)) { completedTotal++; if (isDoneToday(t, today)) doneToday++ }
+      if (isTaskClosed(t)) { completedTotal++; categoryCompleted[CATEGORY_ORDER.includes(t.category) ? t.category : 'other']++; if (isDoneToday(t, today)) doneToday++ }
       else {
         pending++
         const cat = CATEGORY_ORDER.includes(t.category) ? t.category : 'other'
         categoryPending[cat]++
         if (isTaskOverdue(t, today)) { overdue++; categoryOverdue[cat]++ }
         if (t.category === 'psf_dissatisfied') dsPending++
+        if (isDueToday(t, today)) dueToday++
       }
     })
     const total = tasks.length
     return {
-      pending, overdue, doneToday, completedTotal, total, dsPending, categoryPending, categoryOverdue,
+      pending, overdue, doneToday, completedTotal, total, dsPending, dueToday, categoryPending, categoryOverdue, categoryCompleted,
       phaseCompletePct: total ? Math.round(completedTotal / total * 100) : 0,
     }
   }, [tasks, today])
@@ -145,6 +147,13 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
               </button>
             )
           })}
+          <button onClick={() => open('all', 'due_today')}
+            className="text-left p-3.5 rounded-2xl border shadow-sm bg-amber-50/70 border-amber-200 hover:ring-2 hover:ring-amber-500">
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-600" />
+              <span className="text-[11px] font-semibold text-amber-800">Due Today</span></div>
+            <p className="mt-2 text-2xl font-extrabold text-amber-700">{metrics.dueToday}</p>
+            <span className="text-[10px] font-semibold text-amber-700">Action needed today • Tap to open</span>
+          </button>
           <button onClick={() => open('completed')}
             className="text-left p-3.5 rounded-2xl border shadow-sm bg-emerald-50/60 border-emerald-200 hover:ring-2 hover:ring-[#059669]">
             <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#059669]" />
@@ -152,6 +161,51 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
             <p className="mt-2 text-2xl font-extrabold text-[#059669]">{metrics.completedTotal}</p>
             <span className="text-[10px] font-semibold text-emerald-700">{metrics.phaseCompletePct}% of phase • Today: {metrics.doneToday}</span>
           </button>
+        </div>
+      </section>
+
+
+      {/* Progress chart */}
+      <section>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 lg:p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <h2 className="text-sm font-bold text-slate-800">Progress Chart</h2>
+            <div className="flex items-center gap-3">
+              <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="#E2E8F0" strokeWidth="8" />
+                <circle cx="32" cy="32" r="26" fill="none" stroke="#059669" strokeWidth="8" strokeLinecap="round"
+                  strokeDasharray={`${2 * Math.PI * 26}`} strokeDashoffset={`${2 * Math.PI * 26 * (1 - metrics.phaseCompletePct / 100)}`} />
+              </svg>
+              <div>
+                <p className="text-2xl font-extrabold text-[#059669]">{metrics.phaseCompletePct}%</p>
+                <p className="text-[11px] text-slate-500">Phase complete<br />{metrics.completedTotal} of {metrics.total} done</p>
+              </div>
+            </div>
+          </div>
+          <div className="mb-3 flex items-center gap-4 text-[11px] font-semibold text-slate-600">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-[#3730A3]" />Pending</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded bg-[#059669]" />Completed</span>
+          </div>
+          <div className="space-y-3">
+            {CATEGORY_ORDER.filter(k => metrics.categoryPending[k] > 0 || metrics.categoryCompleted[k] > 0).map(k => {
+              const pend = metrics.categoryPending[k] || 0
+              const done = metrics.categoryCompleted[k] || 0
+              const max = Math.max(1, ...CATEGORY_ORDER.map(c => Math.max(metrics.categoryPending[c] || 0, metrics.categoryCompleted[c] || 0)))
+              return (
+                <div key={k}>
+                  <div className="mb-1 flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-slate-700 truncate">{CATEGORY_META[k].label}</span>
+                    <span className="shrink-0 text-slate-500">{pend} pending • {done} done</span>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="h-2.5 w-full rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#3730A3]" style={{ width: `${Math.round(pend / max * 100)}%` }} /></div>
+                    <div className="h-2.5 w-full rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#059669]" style={{ width: `${Math.round(done / max * 100)}%` }} /></div>
+                  </div>
+                </div>
+              )
+            })}
+            {metrics.total === 0 && <p className="text-xs text-slate-500">No tasks in this period.</p>}
+          </div>
         </div>
       </section>
 
