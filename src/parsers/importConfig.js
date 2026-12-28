@@ -35,7 +35,7 @@ const base = (row, extra) => ({
   jc_no: get(row, ['JC No', 'Job Card No', 'JobCardNo', 'Jobcard No', 'JC Number']) ? String(get(row, ['JC No', 'Job Card No', 'JobCardNo', 'Jobcard No', 'JC Number'])).trim() : null,
   regn_no: get(row, ['Registration No', 'RegnNo', 'Regn No', 'REG No', 'Reg No']) ? String(get(row, ['Registration No', 'RegnNo', 'Regn No', 'REG No', 'Reg No'])).trim().toUpperCase() : null,
   customer_name: get(row, ['Customer', 'Customer Name']),
-  customer_mobile: cleanMobile(get(row, ['Mobile', 'Mobile No', 'Customer Mobile', 'Phone', 'Contact No'])),
+  customer_mobile: cleanMobile(get(row, ['Mobile No 1', 'Mobile', 'Mobile No', 'Customer Mobile', 'Contact No', 'Phone'])),
   model_raw: get(row, ['Model', 'Vehicle Model', 'Model Name']),
   job_type_raw: get(row, ['Job Type', 'JobType']),
   followup_round: 1,
@@ -60,14 +60,14 @@ export const REPORTS = {
   },
   S904: {
     label: 'S904 — Delivery / Open JC (fakt non-closed)', category: 'open_jc',
-    required: [['JobCardNo', 'JC No', 'Job Card No'], ['JcStatus', 'JC Status'], ['RegnNo', 'Regn No']],
+    required: [['JobCardNo', 'JC No', 'Job Card No'], ['JcStatus', 'JC Status', 'Status'], ['RegnNo', 'Regn No']],
     transform: (row) => {
-      const status = String(get(row, ['JcStatus', 'JC Status']) || '').toLowerCase()
+      const status = String(get(row, ['JcStatus', 'JC Status', 'Status']) || '').toLowerCase()
       if (status.includes('closed') || status.includes('cancel')) return { skip: 'Closed/Cancel JC' }
       const days = get(row, ['NoOfDaysPending'])
       return withService(base(row, {
         category: 'open_jc', closure_date: parseDate(get(row, ['JobCardDate', 'Job Card Date', 'JC Date'])), due_date: todayISO(),
-        problem: [status && `Status: ${get(row, ['JcStatus', 'JC Status'])}`, days !== null && `${days} days pending`,
+        problem: [status && `Status: ${get(row, ['JcStatus', 'JC Status', 'Status'])}`, days !== null && `${days} days pending`,
           get(row, ['pendingReason', 'Pending Reason']), get(row, ['remarks', 'Remarks'])].filter(Boolean).join(' | '),
         assigned_name_raw: get(row, ['Service Advisor', 'Serv Adv name', 'Supervisor'])
       }))
@@ -115,6 +115,31 @@ export const REPORTS = {
       }))
     }
   },
+  S703: {
+    label: 'S703 — PSF Register (not-contacted + dissatisfied)', category: 'psf_not_contacted',
+    required: [['Jobcard No', 'JC No', 'Job Card No'], ['Customer Name', 'Customer'], ['Satisfied /Dissatified', 'Satisfied']],
+    transform: (row) => {
+      const status = String(get(row, ['Satisfied /Dissatified', 'Satisfied/Dissatisfied', 'Satisfied']) || '').trim().toLowerCase()
+      const closure = parseDate(get(row, ['Jobcard Date', 'Job Card Date', 'JC Date']))
+      if (status.includes('satisfied') && !status.includes('dissatisfied')) return { skip: 'Satisfied customer' }
+      const dissatisfied = status.includes('dissatisfied')
+      if (!dissatisfied) {
+        const cutoff = addDaysISO(todayISO(), -7)
+        if (!closure || closure > cutoff) return { skip: 'PSF ajun due nahi (7 divas)' }
+      }
+      const score = parseNum(get(row, ['NPS Rating', 'Rating']))
+      return withService(base(row, {
+        category: dissatisfied ? 'psf_dissatisfied' : 'psf_not_contacted', closure_date: closure,
+        due_date: closure ? addDaysISO(closure, 3) : addDaysISO(todayISO(), 3),
+        dms_due_date: closure ? addDaysISO(closure, 7) : null,
+        nps_score: score === null ? null : Math.min(10, Math.max(0, Math.round(score))),
+        problem: dissatisfied
+          ? ([get(row, ['Reason for Dissatisfaction']), get(row, ['L1 Drivers']), get(row, ['Technician']) && `Technician: ${get(row, ['Technician'])}`].filter(Boolean).join(' | ') || 'Dissatisfied customer — recovery call')
+          : 'PSF feedback call pending — CCE call kara',
+        assigned_name_raw: dissatisfied ? get(row, ['Service Advisor', 'Serv Adv name']) : 'CCE'
+      }))
+    }
+  },
   S704: {
     label: 'S704 — Dissatisfied Tracking (Attend blank fakt)', category: 'psf_dissatisfied',
     required: [['Customer', 'Customer Name'], ['Reg No', 'Regn No'], ['Attend on']],
@@ -146,7 +171,8 @@ export const guessReport = (fileName, headers) => {
   if (f.includes('S904')) return 'S904'
   if (f.includes('S605')) return 'S605'
   if (f.includes('S704')) return 'S704'
-  if (f.includes('NPS') || f.includes('S703')) return 'NPS'
+  if (f.includes('S703')) return 'S703'
+  if (f.includes('NPS')) return 'NPS'
   if (h.includes('jcstatus')) return 'S904'
   if (h.includes('attend on')) return 'S704'
   if (h.includes('nps rating')) return 'NPS'

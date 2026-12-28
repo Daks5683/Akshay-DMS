@@ -41,7 +41,7 @@ export default function ImportPage({ profile }) {
       const assigned = t.assigned_name_raw ? aliasMap.get(normName(t.assigned_name_raw)) : null
       const task = {
         ...t, branch_id: profile.branch_id, source_report: report,
-        assigned_to: assigned?.id || null, status: 'pending'
+        assigned_to: assigned?.id || profile.id, status: 'pending'
       }
       task._key = computeImportKey(task)
       task._assignedName = assigned?.name || null
@@ -120,7 +120,7 @@ export default function ImportPage({ profile }) {
         <label className="block font-semibold">Excel / CSV / TSV file
           <input type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" onChange={onFile} />
         </label>
-        <p className="text-xs text-slate-500">S204, S904, S605, NPS, S704 export taka. Header auto-detect hoil. Same file parat takla tari duplicate honar nahi, team cha status/remark badalnar nahi.</p>
+        <p className="text-xs text-slate-500">S204, S904, S605, NPS, S703, S704 export taka. Header auto-detect hoil. Same file parat takla tari duplicate honar nahi, team cha status/remark badalnar nahi.</p>
       </div>
 
       {error && <p className="rounded-xl bg-red-50 p-3 font-semibold text-red-700">{error}</p>}
