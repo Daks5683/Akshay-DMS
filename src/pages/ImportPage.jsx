@@ -36,7 +36,7 @@ export default function ImportPage({ profile }) {
     const tasks = [], skipped = {}, seen = new Set(); let dupInFile = 0
     for (const row of parsed.rows) {
       let t
-      try { t = REPORTS[report].transform(row) } catch { t = { skip: 'Row vachta aala nahi' } }
+      try { t = REPORTS[report].transform(row) } catch { t = { skip: 'Row could not be read' } }
       if (!t || t.skip) { const r = t?.skip || 'Skip'; skipped[r] = (skipped[r] || 0) + 1; continue }
       const assigned = t.assigned_name_raw ? aliasMap.get(normName(t.assigned_name_raw)) : null
       const task = {
@@ -56,9 +56,9 @@ export default function ImportPage({ profile }) {
     setError(''); setResult(''); setFileName(file.name)
     try {
       const p = await readSpreadsheet(file)
-      if (!p.rows.length) { setError('File madhe data rows sapadle nahit. Barobar report export aahe ka check kara.'); setParsed(null); return }
+      if (!p.rows.length) { setError('No data rows found in file. Check that this is the correct report export.'); setParsed(null); return }
       setParsed(p); setReport(guessReport(file.name, p.headers))
-    } catch (err) { setError('File vachta aali nahi: ' + err.message); setParsed(null) }
+    } catch (err) { setError('File could not be read: ' + err.message); setParsed(null) }
   }
 
   async function doImport() {
@@ -99,7 +99,7 @@ export default function ImportPage({ profile }) {
         status: 'completed', rows_inserted: inserted,
         rows_skipped_duplicate: updated + built.dupInFile
       }).eq('id', batchId)
-      setResult(`Import zala ✓ Navin tasks: ${inserted}, aadhi aslele factual update: ${updated} (team cha status/remark safe), file madhe duplicate: ${built.dupInFile}`)
+      setResult(`Import done ✓ New tasks: ${inserted}, existing factual updates: ${updated} (team status/remark safe), duplicates in file: ${built.dupInFile}`)
     } catch (err) {
       setError('Import madhe error: ' + err.message)
       if (batchId) await supabase.from('import_batches')
@@ -120,13 +120,13 @@ export default function ImportPage({ profile }) {
         <label className="block font-semibold">Excel / CSV / TSV file
           <input type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" onChange={onFile} />
         </label>
-        <p className="text-xs text-slate-500">S204, S904, S605, NPS, S703, S704 export taka. Header auto-detect hoil. Same file parat takla tari duplicate honar nahi, team cha status/remark badalnar nahi.</p>
+        <p className="text-xs text-slate-500">Upload S204, S904, S605, NPS, S703 or S704 export. Headers auto-detect. Re-importing the same file will not create duplicates or change team status/remark.</p>
       </div>
 
       {error && <p className="rounded-xl bg-red-50 p-3 font-semibold text-red-700">{error}</p>}
       {parsed && missing.length > 0 && (
         <p className="rounded-xl bg-red-600 p-3 font-bold text-white">
-          ⚠ Missing columns: {missing.join(', ')} — import thambavla. Barobar report aani barobar export aahe ka check kara.
+          ⚠ Missing columns: {missing.join(', ')} — import stopped. Check the report and export type.
         </p>
       )}
       {parsed && !missing.length && (
@@ -159,7 +159,7 @@ export default function ImportPage({ profile }) {
           )}
           {result && <p className="mt-3 rounded-xl bg-green-50 p-3 font-semibold text-green-800">{result}</p>}
           <button className="btn bg-kred w-full mt-3 text-lg" disabled={busy || !built.tasks.length} onClick={doImport}>
-            {busy ? 'Import hotay…' : `Import kara (${built.tasks.length} tasks)`}
+            {busy ? 'Importing…' : `Import (${built.tasks.length} tasks)`}
           </button>
         </div>
       )}

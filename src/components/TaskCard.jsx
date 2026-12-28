@@ -20,7 +20,7 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
       .update({ status, remark: remark.trim() || null, next_followup_date: nextDate || null })
       .eq('id', task.id)
     setSaving(false)
-    if (error) { setMsg('Save zala nahi — network weak asel. Remark tasach aahe, parat Save daba. (' + error.message + ')'); return }
+    if (error) { setMsg('Save failed — network may be weak. Remark is safe, press Save again. (' + error.message + ')'); return }
     setMsg('Saved ✓')
     onSaved?.()
   }
@@ -29,7 +29,7 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
     <article className="rounded-2xl bg-white p-4 shadow-sm border border-slate-200">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="font-bold text-lg leading-tight">{task.customer_name || 'Customer nav nahi'}</h3>
+          <h3 className="font-bold text-lg leading-tight">{task.customer_name || 'Customer name not available'}</h3>
           <p className="text-sm text-slate-600">
             {[task.regn_no, task.model_group || task.model_raw, task.jc_no && `JC ${task.jc_no}`].filter(Boolean).join(' • ') || '-'}
           </p>
@@ -52,15 +52,15 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
       </div>
 
       {task.problem && <p className="mt-2 text-sm bg-slate-50 rounded-xl p-2">{task.problem}</p>}
-      <p className="mt-1 text-xs text-slate-500">{isReviewOnly ? 'Fakt review sathi — due/overdue nahi' : `Due: ${fmtDate(task.due_date)}`}{task.dms_due_date ? ` • Company due: ${fmtDate(task.dms_due_date)}` : ''}{task.next_followup_date ? ` • Next: ${fmtDate(task.next_followup_date)}` : ''}</p>
+      <p className="mt-1 text-xs text-slate-500">{isReviewOnly ? 'Review only — no due/overdue' : `Due: ${fmtDate(task.due_date)}`}{task.dms_due_date ? ` • Company due: ${fmtDate(task.dms_due_date)}` : ''}{task.next_followup_date ? ` • Next: ${fmtDate(task.next_followup_date)}` : ''}</p>
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {mob
           ? <a className="btn bg-kblue" href={`tel:+91${mob}`}>📞 Call</a>
-          : <span className="btn bg-slate-300 text-slate-600">Mobile nahi</span>}
+          : <span className="btn bg-slate-300 text-slate-600">No Mobile</span>}
         {wa
           ? <a className="btn bg-green-600" href={wa} target="_blank" rel="noreferrer">WhatsApp</a>
-          : <span className="btn bg-slate-300 text-slate-600">WhatsApp nahi</span>}
+          : <span className="btn bg-slate-300 text-slate-600">No WhatsApp</span>}
       </div>
 
       <button className="mt-3 w-full rounded-xl bg-slate-100 py-2 text-sm font-bold text-slate-700" onClick={() => setOpen(!open)}>{open ? '▲ Close' : '▼ Update Status / Remark'}</button>
@@ -68,10 +68,10 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
       {task.category === 'psf_not_contacted' && (
         <div className="mt-3 rounded-xl bg-blue-50 p-3">
           <p className="text-sm font-bold text-[#0F3D7A]">Customer Voice</p>
-          <textarea rows="2" className="mt-1" value={remark} onChange={e => setRemark(e.target.value)} placeholder="Customer kay mhnala? Voice / problem liha" />
+          <textarea rows="2" className="mt-1" value={remark} onChange={e => setRemark(e.target.value)} placeholder="What did the customer say? Enter voice / problem" />
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button className="btn bg-emerald-600" disabled={saving} onClick={async () => { setSaving(true); const { error } = await supabase.from('tasks').update({ status: 'done', remark: ('Satisfied: ' + remark).trim() }).eq('id', task.id); setSaving(false); if (error) setMsg(error.message); else { setMsg('Satisfied — Closed ✓'); onSaved?.(); } }}>✓ Satisfied</button>
-            <button className="btn bg-[#C8102E]" disabled={saving} onClick={async () => { setSaving(true); const sa = (profiles || []).find(x => x.role === 'service_advisor' && x.is_active); const upd = { category: 'psf_dissatisfied', status: 'pending', remark: ('Dissatisfied — Customer Voice: ' + remark).trim() }; if (sa) upd.assigned_to = sa.id; const { error } = await supabase.from('tasks').update(upd).eq('id', task.id); setSaving(false); if (error) setMsg(error.message); else { setMsg(sa ? 'Dissatisfied — Service Advisor kade gela ✓' : 'Dissatisfied — Manager kade, SA assign kara'); onSaved?.(); } }}>✗ Dissatisfied → SA</button>
+            <button className="btn bg-[#C8102E]" disabled={saving} onClick={async () => { setSaving(true); const sa = (profiles || []).find(x => x.role === 'service_advisor' && x.is_active); const upd = { category: 'psf_dissatisfied', status: 'pending', remark: ('Dissatisfied — Customer Voice: ' + remark).trim() }; if (sa) upd.assigned_to = sa.id; const { error } = await supabase.from('tasks').update(upd).eq('id', task.id); setSaving(false); if (error) setMsg(error.message); else { setMsg(sa ? 'Dissatisfied — sent to Service Advisor ✓' : 'Dissatisfied — with Manager, assign to SA'); onSaved?.(); } }}>✗ Dissatisfied → SA</button>
           </div>
         </div>
       )}
@@ -81,7 +81,7 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
         </select>
       </label>
       <label className="mt-2 block text-sm font-semibold">Remark
-        <textarea rows="2" value={remark} onChange={e => setRemark(e.target.value)} placeholder="Customer kay mhnala? Ithe liha" />
+        <textarea rows="2" value={remark} onChange={e => setRemark(e.target.value)} placeholder="What did the customer say? Enter here" />
       </label>
       <label className="mt-2 block text-sm font-semibold">Next follow-up date
         <input type="date" value={nextDate} onChange={e => setNextDate(e.target.value)} />
@@ -94,7 +94,7 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
           </select>
         </label>
       )}
-      {msg && <p className={`mt-2 text-sm font-semibold ${msg.startsWith('Save zala') ? 'text-green-700' : 'text-red-700'}`}>{msg}</p>}
+      {msg && <p className={`mt-2 text-sm font-semibold ${msg.startsWith('Saved') ? 'text-green-700' : 'text-red-700'}`}>{msg}</p>}
       <button className="btn bg-kred w-full mt-3" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
       </>}
     </article>

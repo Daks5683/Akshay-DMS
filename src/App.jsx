@@ -44,21 +44,21 @@ export default function App() {
   if (!envReady) return (
     <main className="min-h-screen flex items-center justify-center p-4">
       <div className="max-w-md rounded-3xl bg-white p-6 shadow">
-        <h1 className="text-xl font-black text-kred">Setup baki aahe</h1>
-        <p className="mt-2 text-sm">Supabase URL / anon key set kelela nahi. <code>.env.local</code> madhe (kivha Cloudflare Pages env madhe)
-        <code> VITE_SUPABASE_URL</code> aani <code>VITE_SUPABASE_ANON_KEY</code> taka, mag parat build/deploy kara.
-        <code> .env.example</code> madhe format aahe.</p>
+        <h1 className="text-xl font-black text-kred">Setup Pending</h1>
+        <p className="mt-2 text-sm">Supabase URL / anon key is not set. <code>.env.local</code> in .env.local (or hosting env)
+        <code> VITE_SUPABASE_URL</code> aani <code>VITE_SUPABASE_ANON_KEY</code> then rebuild/deploy.
+        <code> .env.example</code> has the format.</p>
       </div>
     </main>
   )
   if (session === undefined || (session && profile === undefined))
-    return <main className="min-h-screen flex items-center justify-center font-bold">Load hotay…</main>
+    return <main className="min-h-screen flex items-center justify-center font-bold">Loading…</main>
   if (!session) return <><Login /><UpdateBanner /></>
   if (!profile) return (
     <main className="min-h-screen flex items-center justify-center p-4">
       <div className="max-w-md rounded-3xl bg-white p-6 shadow text-center">
-        <h1 className="text-xl font-black text-kred">Profile sapadla nahi</h1>
-        <p className="mt-2 text-sm">Login zala, pan profiles table madhe tumcha record nahi kivha account inactive aahe. Manager la sanga.</p>
+        <h1 className="text-xl font-black text-kred">Profile Not Found</h1>
+        <p className="mt-2 text-sm">Logged in, but no profile record found or account is inactive. Contact the manager.</p>
         <button className="btn bg-kred mt-4" onClick={() => supabase.auth.signOut()}>Logout</button>
       </div>
     </main>

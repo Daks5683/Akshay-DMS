@@ -22,14 +22,14 @@ export default function QuickAdd({ profile }) {
       source_report: 'MANUAL', followup_round: 1
     })
     setBusy(false)
-    if (error) { setMsg('Add zala nahi: ' + error.message); return }
-    setMsg('Task add zala ✓ My Tasks madhe disel.')
+    if (error) { setMsg('Add failed: ' + error.message); return }
+    setMsg('Task added ✓ It will show in My Tasks.')
     setForm({ customer_name: '', customer_mobile: '', regn_no: '', model_raw: '', category: form.category, problem: '', due_date: todayISO() })
   }
   return (
     <section className="mx-auto max-w-lg rounded-2xl bg-white p-4 shadow-sm">
       <h2 className="text-xl font-black">+ Quick Add Task</h2>
-      <p className="text-sm text-slate-500">Call list madhun direct entry kara. Task tumchya navavar yeil.</p>
+      <p className="text-sm text-slate-500">Add directly from the call list. The task will be assigned to you.</p>
       <form onSubmit={submit} className="mt-3 space-y-3">
         <label className="block font-semibold">Customer Nav<input value={form.customer_name} onChange={e => set('customer_name', e.target.value)} /></label>
         <label className="block font-semibold">Mobile<input inputMode="numeric" maxLength="10" value={form.customer_mobile} onChange={e => set('customer_mobile', e.target.value.replace(/\D/g, ''))} /></label>

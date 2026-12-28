@@ -22,8 +22,8 @@ export default function Login() {
     setBusy(false)
     if (error) {
       const f = fails + 1; setFails(f)
-      if (f >= 3) { setLockTill(Date.now() + 30000); setFails(0); setError('3 vela chukla. 30 second thamba, mag parat try kara.') }
-      else setError('Mobile kivha PIN chukla. Parat check kara.')
+      if (f >= 3) { setLockTill(Date.now() + 30000); setFails(0); setError('3 failed attempts. Wait 30 seconds, then try again.') }
+      else setError('Mobile or PIN is incorrect. Please check again.')
     }
   }
   return (
@@ -44,7 +44,7 @@ export default function Login() {
         </label>
         {error && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
         <button className="btn bg-kred w-full mt-4 text-lg" disabled={busy || locked > 0}>
-          {locked > 0 ? `Thamba… ${locked}s` : busy ? 'Login hotay…' : 'Login kara'}
+          {locked > 0 ? `Wait… ${locked}s` : busy ? 'Logging in…' : 'Login'}
         </button>
         <p className="mt-3 text-center text-xs text-slate-500">PIN visarla tar Manager la sanga.</p>
       </form>

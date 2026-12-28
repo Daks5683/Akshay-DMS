@@ -35,8 +35,8 @@ export default function Users({ profile }) {
     if (!/^[6-9][0-9]{9}$/.test(cleanMobile)) return setError('Mobile number barobar taka (10 digit)')
     if (!/^[0-9]{6}$/.test(pin)) return setError('PIN 6 digit cha pahije')
     if (['123456', '000000', '111111'].includes(pin) || pin === cleanMobile.slice(-6))
-      return setError('Ha PIN khup sopa aahe, dusra taka')
-    if (users.some(u => u.mobile === cleanMobile)) return setError('Ha mobile already user madhe aahe')
+      return setError('This PIN is too simple, choose another')
+    if (users.some(u => u.mobile === cleanMobile)) return setError('This mobile already exists as a user')
     setBusy(true)
     try {
       // Vegala client: manager cha login session badalnar nahi
@@ -48,7 +48,7 @@ export default function Users({ profile }) {
       if (signErr) throw new Error(signErr.message)
       const uid = data?.user?.id
       if (!uid || (data.user.identities && data.user.identities.length === 0))
-        throw new Error('Ha mobile already registered aahe. Dusra mobile vapra kivha manager la sanga.')
+        throw new Error('This mobile is already registered. Use another mobile or contact the manager.')
       const aliases = [...new Set([
         name.trim().toLowerCase(),
         name.trim().toLowerCase().split(' ')[0],
@@ -63,8 +63,8 @@ export default function Users({ profile }) {
         dms_name_alias: aliases,
         is_active: true
       })
-      if (profErr) throw new Error('Login banla pan profile save zala nahi: ' + profErr.message)
-      setMsg(`${name.trim()} cha login banla ✓ Mobile ${cleanMobile} + PIN ne login karaycha. PIN tyala sanga, ithe save hot nahi.`)
+      if (profErr) throw new Error('Login created but profile save failed: ' + profErr.message)
+      setMsg(`${name.trim()} login created ✓ Mobile ${cleanMobile} + PIN to login. Share the PIN with them; it is not saved here.`)
       setName(''); setMobile(''); setPin(''); setAlias('')
       load()
     } catch (e) {
@@ -87,7 +87,7 @@ export default function Users({ profile }) {
       <h2 className="text-xl font-black">Users</h2>
 
       <div className="rounded-2xl bg-white p-4 shadow-sm space-y-3">
-        <h3 className="font-black">+ Navin User Add Kara</h3>
+        <h3 className="font-black">+ Add New User</h3>
         <input placeholder="Purna nav (udaa. Siddhu Dhobi)" value={name} onChange={e => setName(e.target.value)} />
         <input placeholder="Mobile number (10 digit)" inputMode="numeric" maxLength={10}
           value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, ''))} />
@@ -99,11 +99,11 @@ export default function Users({ profile }) {
         <input placeholder="DMS madhe nav vegale asel tar (optional, comma ne vegale)" value={alias}
           onChange={e => setAlias(e.target.value)} />
         <button className="btn bg-kred w-full" disabled={busy} onClick={addUser}>
-          {busy ? 'User banavto aahe…' : 'User Add Kara'}
+          {busy ? 'Creating user…' : 'Add User'}
         </button>
         <p className="text-xs text-slate-500">
-          User fakt mobile + PIN ne login karel. Tyala fakt tyala assign kelele tasks distil.
-          PIN visarla tar manager la Supabase madhun reset karava lagel.
+          User logs in with mobile + PIN and sees only tasks assigned to them.
+          If PIN is forgotten, manager must reset it from Supabase.
         </p>
         {msg && <p className="rounded-xl bg-green-50 p-3 font-semibold text-green-800">{msg}</p>}
         {error && <p className="rounded-xl bg-red-50 p-3 font-semibold text-red-700">{error}</p>}
@@ -120,12 +120,12 @@ export default function Users({ profile }) {
             {u.id !== profile.id && (
               <button className={`chip ${u.is_active ? 'bg-red-50 text-red-700 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}
                 onClick={() => toggleActive(u)}>
-                {u.is_active ? 'Inactive kara' : 'Active kara'}
+                {u.is_active ? 'Deactivate' : 'Activate'}
               </button>
             )}
           </div>
         ))}
-        {users.length === 0 && <p className="text-sm text-slate-500">Users load hotayet…</p>}
+        {users.length === 0 && <p className="text-sm text-slate-500">Loading users…</p>}
       </div>
     </section>
   )

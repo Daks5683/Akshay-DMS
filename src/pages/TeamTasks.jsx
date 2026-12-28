@@ -94,12 +94,12 @@ export default function TeamTasks({ profile }) {
           </button>
         ))}
       </div>
-      {loading && <p className="mt-6 text-center font-semibold">Tasks load hotayet…</p>}
+      {loading && <p className="mt-6 text-center font-semibold">Loading tasks…</p>}
       {error && <p className="mt-4 rounded-xl bg-red-50 p-3 font-semibold text-red-700">Error: {error}</p>}
       {!loading && shown.length === 0 && (
         <div className="mt-6 rounded-2xl bg-white p-6 text-center">
-          <p className="text-lg font-bold">Itke tasks nahit 🎉</p>
-          <p className="text-sm text-slate-500">Ya filter madhe kahich nahi.</p>
+          <p className="text-lg font-bold">No tasks here 🎉</p>
+          <p className="text-sm text-slate-500">Nothing in this filter.</p>
         </div>
       )}
       <div className="mt-3 grid gap-3 md:grid-cols-2">

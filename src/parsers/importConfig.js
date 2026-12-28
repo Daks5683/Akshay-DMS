@@ -59,7 +59,7 @@ export const REPORTS = {
     }
   },
   S904: {
-    label: 'S904 — Delivery / Open JC (fakt non-closed)', category: 'open_jc',
+    label: 'S904 — Delivery / Open JC (non-closed only)', category: 'open_jc',
     required: [['JobCardNo', 'JC No', 'Job Card No'], ['JcStatus', 'JC Status', 'Status'], ['RegnNo', 'Regn No']],
     transform: (row) => {
       const status = String(get(row, ['JcStatus', 'JC Status', 'Status']) || '').toLowerCase()
@@ -74,17 +74,17 @@ export const REPORTS = {
     }
   },
   S605: {
-    label: 'S605 — Job Card Details (fakt Paid zero-parts)', category: 'zero_bill',
+    label: 'S605 — Job Card Details (Paid zero-parts only)', category: 'zero_bill',
     required: [['Job Card No', 'JC No'], ['Job Type'],
       ['Invoiced Parts', 'Parts Amount', 'Parts Value', 'Total Parts', 'Parts Amt', 'Invoiced Parts Amount']],
     transform: (row) => {
       const job = String(get(row, ['Job Type']) || '')
-      if (!job.toLowerCase().includes('paid')) return { skip: 'Paid JC nahi' }
+      if (!job.toLowerCase().includes('paid')) return { skip: 'Not a Paid JC' }
       const parts = parseNum(get(row, ['Invoiced Parts', 'Parts Amount', 'Parts Value', 'Total Parts', 'Parts Amt', 'Invoiced Parts Amount']))
       const oil = parseNum(get(row, ['Oil Amount', 'Oil Amt', 'Invoiced Oil', 'Oil Value'])) || 0
       if (parts === null) return { skip: 'Parts amount blank' }
       const exOil = Math.max(parts - oil, 0)
-      if (exOil !== 0) return { skip: 'Parts bill zala aahe' }
+      if (exOil !== 0) return { skip: 'Parts already billed' }
       const labour = parseNum(get(row, ['Invoiced Labour', 'Labour Amount', 'Labour Value', 'Total Labour']))
       const closure = parseDate(get(row, ['Job Card Date', 'JC Date']))
       return withService(base(row, {
@@ -125,7 +125,7 @@ export const REPORTS = {
       const dissatisfied = status.includes('dissatisfied')
       if (!dissatisfied) {
         const cutoff = addDaysISO(todayISO(), -7)
-        if (!closure || closure > cutoff) return { skip: 'PSF ajun due nahi (7 divas)' }
+        if (!closure || closure > cutoff) return { skip: 'PSF not due yet (7 days)' }
       }
       const score = parseNum(get(row, ['NPS Rating', 'Rating']))
       return withService(base(row, {
@@ -135,16 +135,16 @@ export const REPORTS = {
         nps_score: score === null ? null : Math.min(10, Math.max(0, Math.round(score))),
         problem: dissatisfied
           ? ([get(row, ['Reason for Dissatisfaction']), get(row, ['L1 Drivers']), get(row, ['Technician']) && `Technician: ${get(row, ['Technician'])}`].filter(Boolean).join(' | ') || 'Dissatisfied customer — recovery call')
-          : 'PSF feedback call pending — CCE call kara',
+          : 'PSF feedback call pending — CCE to call',
         assigned_name_raw: dissatisfied ? get(row, ['Service Advisor', 'Serv Adv name']) : 'CCE'
       }))
     }
   },
   S704: {
-    label: 'S704 — Dissatisfied Tracking (Attend blank fakt)', category: 'psf_dissatisfied',
+    label: 'S704 — Dissatisfied Tracking (Attend blank only)', category: 'psf_dissatisfied',
     required: [['Customer', 'Customer Name'], ['Reg No', 'Regn No'], ['Attend on']],
     transform: (row) => {
-      if (get(row, ['Attend on'])) return { skip: 'Attend zala aahe' }
+      if (get(row, ['Attend on'])) return { skip: 'Already attended' }
       const jcDate = parseDate(get(row, ['JC Date', 'Job Card Date']))
       const follow = parseDate(get(row, ['Followup Date', 'Follow-up Date']))
       return withService(base(row, {
