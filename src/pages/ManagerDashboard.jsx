@@ -10,7 +10,7 @@ const CATEGORY_META = {
   psf_dissatisfied: { label: 'PSF Dissatisfied', accent: 'border-red-200 bg-red-50/40 text-red-700', dot: 'bg-red-600' },
   not_invoiced: { label: 'Not Invoiced', accent: 'border-amber-200 bg-amber-50/40 text-amber-700', dot: 'bg-amber-600' },
   open_jc: { label: 'Open JC', accent: 'border-orange-200 bg-orange-50/40 text-orange-700', dot: 'bg-orange-600' },
-  zero_bill: { label: 'Zero Bill (Review)', accent: 'border-slate-200 bg-slate-100/70 text-slate-700', dot: 'bg-slate-500' },
+  zero_bill: { label: 'Zero Parts Billing (Review)', accent: 'border-slate-200 bg-slate-100/70 text-slate-700', dot: 'bg-slate-500' },
   paid_due: { label: 'Paid Service Due', accent: 'border-teal-200 bg-teal-50/40 text-teal-700', dot: 'bg-teal-600' },
   free_due: { label: 'Free Service Due', accent: 'border-cyan-200 bg-cyan-50/40 text-cyan-700', dot: 'bg-cyan-600' },
   repeat_job: { label: 'Repeat Job', accent: 'border-rose-200 bg-rose-50/40 text-rose-700', dot: 'bg-rose-600' },

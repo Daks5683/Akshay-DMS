@@ -4,7 +4,7 @@ export const CATEGORIES = {
   psf_dissatisfied: 'Dissatisfied Customer',
   not_invoiced: 'Not Invoiced JC',
   open_jc: 'Open JC',
-  zero_bill: 'Zero Bill',
+  zero_bill: 'Zero Parts Billing',
   paid_due: 'Paid Due',
   free_due: 'Free Due',
   repeat_job: 'Repeat Job',
