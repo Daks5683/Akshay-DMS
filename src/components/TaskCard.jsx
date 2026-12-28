@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase.js'
-import { CATEGORIES, STATUSES, fmtDate, fmtRs, waLink, cleanMobile } from '../lib/helpers.js'
+import { STATUSES, fmtDate, fmtRs, waLink, cleanMobile, categoryLabel, escalateDissatisfied, todayISO } from '../lib/helpers.js'
 
 export default function TaskCard({ task, onSaved, profiles, onReassign }) {
   const [status, setStatus] = useState(task.status || 'pending')
@@ -12,7 +12,7 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
   const mob = cleanMobile(task.customer_mobile)
   const wa = waLink(task)
   const isReviewOnly = task.category === 'zero_bill'
-  const overdue = !isReviewOnly && (task.is_overdue ?? (task.status !== 'done' && !!task.due_date && (task.effective_date || task.due_date) < new Date().toISOString().slice(0, 10)))
+  const overdue = !isReviewOnly && (task.is_overdue ?? (task.status !== 'done' && !!task.due_date && (task.effective_date || task.due_date) < todayISO()))
 
   async function save() {
     setSaving(true); setMsg('')
@@ -37,14 +37,14 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
         {isReviewOnly && task.status !== 'done'
           ? <span className="shrink-0 rounded-full bg-slate-100 text-slate-700 px-2 py-1 text-xs font-bold">Review</span>
           : overdue && task.status !== 'done'
-          ? <span className="shrink-0 rounded-full bg-red-100 text-red-800 px-2 py-1 text-xs font-bold">{task.overdue_days ? `${task.overdue_days} divas overdue` : 'Overdue'}</span>
+          ? <span className="shrink-0 rounded-full bg-red-100 text-red-800 px-2 py-1 text-xs font-bold">{task.overdue_days ? `${task.overdue_days} days overdue` : 'Overdue'}</span>
           : task.status === 'done'
             ? <span className="shrink-0 rounded-full bg-green-100 text-green-800 px-2 py-1 text-xs font-bold">Done ✓</span>
             : <span className="shrink-0 rounded-full bg-blue-100 text-blue-800 px-2 py-1 text-xs font-bold">Due {fmtDate(task.effective_date || task.due_date)}</span>}
       </div>
 
       <div className="mt-2 flex flex-wrap gap-1 text-xs">
-        <span className="rounded-full bg-slate-100 px-2 py-1 font-semibold">{CATEGORIES[task.category] || task.category}</span>
+        <span className="rounded-full bg-slate-100 px-2 py-1 font-semibold">{categoryLabel(task.category)}</span>
         {task.job_type_raw && <span className="rounded-full bg-slate-100 px-2 py-1">{task.job_type_raw}</span>}
         {fmtRs(task.amount) && <span className="rounded-full bg-amber-100 text-amber-900 px-2 py-1 font-bold">{fmtRs(task.amount)}</span>}
         {task.nps_score !== null && task.nps_score !== undefined && <span className="rounded-full bg-red-100 text-red-800 px-2 py-1 font-bold">NPS {task.nps_score}</span>}
@@ -56,22 +56,22 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {mob
-          ? <a className="btn bg-kblue" href={`tel:+91${mob}`}>📞 Call</a>
+          ? <a className="btn min-h-[44px] bg-kblue" href={`tel:+91${mob}`}>📞 Call</a>
           : <span className="btn bg-slate-300 text-slate-600">No Mobile</span>}
         {wa
-          ? <a className="btn bg-green-600" href={wa} target="_blank" rel="noreferrer">WhatsApp</a>
+          ? <a className="btn min-h-[44px] bg-green-600" href={wa} target="_blank" rel="noreferrer">WhatsApp</a>
           : <span className="btn bg-slate-300 text-slate-600">No WhatsApp</span>}
       </div>
 
-      <button className="mt-3 w-full rounded-xl bg-slate-100 py-2 text-sm font-bold text-slate-700" onClick={() => setOpen(!open)}>{open ? '▲ Close' : '▼ Update Status / Remark'}</button>
+      <button className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-slate-100 py-2 text-sm font-bold text-slate-700" onClick={() => setOpen(!open)}>{open ? '▲ Close' : '▼ Update Status / Remark'}</button>
       {open && <>
       {task.category === 'psf_not_contacted' && (
         <div className="mt-3 rounded-xl bg-blue-50 p-3">
           <p className="text-sm font-bold text-[#0F3D7A]">Customer Voice</p>
           <textarea rows="2" className="mt-1" value={remark} onChange={e => setRemark(e.target.value)} placeholder="What did the customer say? Enter voice / problem" />
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <button className="btn bg-emerald-600" disabled={saving} onClick={async () => { setSaving(true); const { error } = await supabase.from('tasks').update({ status: 'done', remark: ('Satisfied: ' + remark).trim() }).eq('id', task.id); setSaving(false); if (error) setMsg(error.message); else { setMsg('Satisfied — Closed ✓'); onSaved?.(); } }}>✓ Satisfied</button>
-            <button className="btn bg-[#C8102E]" disabled={saving} onClick={async () => { setSaving(true); const sa = (profiles || []).find(x => x.role === 'service_advisor' && x.is_active); const upd = { category: 'psf_dissatisfied', status: 'pending', remark: ('Dissatisfied — Customer Voice: ' + remark).trim() }; if (sa) upd.assigned_to = sa.id; const { error } = await supabase.from('tasks').update(upd).eq('id', task.id); setSaving(false); if (error) setMsg(error.message); else { setMsg(sa ? 'Dissatisfied — sent to Service Advisor ✓' : 'Dissatisfied — with Manager, assign to SA'); onSaved?.(); } }}>✗ Dissatisfied → SA</button>
+            <button className="btn min-h-[44px] bg-emerald-600" disabled={saving} onClick={async () => { setSaving(true); const { error } = await supabase.from('tasks').update({ status: 'done', remark: ('Satisfied: ' + remark).trim() }).eq('id', task.id); setSaving(false); if (error) setMsg(error.message); else { setMsg('Satisfied — Closed ✓'); onSaved?.(); } }}>✓ Satisfied</button>
+            <button className="btn min-h-[44px] bg-[#C8102E]" disabled={saving} onClick={async () => { setSaving(true); setMsg(''); try { const res = await escalateDissatisfied(supabase, task, remark, profiles || []); setMsg(res.advisorAssigned ? 'Dissatisfied — sent to Service Advisor ✓' : 'Dissatisfied recorded — Manager will assign to Service Advisor'); onSaved?.(); } catch (e) { setMsg(e.message || 'Dissatisfied escalation failed.'); } finally { setSaving(false); } }}>✗ Dissatisfied → SA</button>
           </div>
         </div>
       )}
@@ -94,8 +94,8 @@ export default function TaskCard({ task, onSaved, profiles, onReassign }) {
           </select>
         </label>
       )}
-      {msg && <p className={`mt-2 text-sm font-semibold ${msg.startsWith('Saved') ? 'text-green-700' : 'text-red-700'}`}>{msg}</p>}
-      <button className="btn bg-kred w-full mt-3" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
+      {msg && <p className={`mt-2 text-sm font-semibold ${/^(Saved|Satisfied|Dissatisfied — (sent|recorded))/.test(msg) ? 'text-green-700' : 'text-red-700'}`}>{msg}</p>}
+      <button className="btn min-h-[44px] bg-kred w-full mt-3" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
       </>}
     </article>
   )

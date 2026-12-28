@@ -20,10 +20,19 @@ export const STATUSES = {
   done: 'Done / Closed',
   not_interested: 'Not Interested'
 }
-export const todayISO = () => {
-  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
-  return d.toISOString().slice(0, 10)
+// Business timezone is IST. done_at is stored in UTC, so convert before
+// any day comparison/grouping (never slice the raw UTC timestamp).
+export const istDateISO = (value) => {
+  if (!value) return null
+  const d = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(d.getTime())) return null
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(d)
+  const get = (type) => parts.find(p => p.type === type)?.value
+  return `${get('year')}-${get('month')}-${get('day')}`
 }
+export const todayISO = () => istDateISO(new Date())
 export const addDaysISO = (iso, days) => {
   if (!iso) return null
   const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + days)
@@ -87,4 +96,34 @@ export const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oc
 export const isDueToday = (t, today) => {
   if (isTaskClosed(t) || t?.category === 'zero_bill') return false
   return (t?.due_date || '').slice(0, 10) === today || (t?.next_followup_date || '').slice(0, 10) === today
+}
+
+// CCE Dissatisfied -> Service Advisor escalation.
+// Primary path: SECURITY DEFINER RPC escalate_dissatisfied (validates caller,
+// auto-assigns an active 'advisor' in the same branch, due_date untouched).
+// Fallback (RPC not applied in DB yet): direct update, which works for the
+// manager; for team callers RLS/trigger will reject it and we surface a
+// clear error instead of failing silently.
+export async function escalateDissatisfied(supabase, task, remark, profiles = []) {
+  const cleanRemark = ('Dissatisfied — Customer Voice: ' + (remark || '')).trim().slice(0, 2000)
+  const { data, error } = await supabase.rpc('escalate_dissatisfied', {
+    task_id: task.id, new_remark: cleanRemark,
+  })
+  if (!error) {
+    const row = Array.isArray(data) ? data[0] : data
+    return { assignedTo: row?.new_assigned_to || task.assigned_to || null, advisorAssigned: Boolean(row?.advisor_assigned), viaRpc: true }
+  }
+  const rpcMissing = error.code === 'PGRST202' ||
+    /could not find.*escalate_dissatisfied|function.*escalate_dissatisfied.*does not exist|schema cache/i.test(error.message || '')
+  if (!rpcMissing) throw new Error(error.message || 'Dissatisfied escalation failed.')
+  const advisor = (profiles || [])
+    .filter(x => x.role === 'advisor' && x.is_active !== false)
+    .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))[0]
+  const upd = { category: 'psf_dissatisfied', status: 'pending', remark: cleanRemark }
+  if (advisor) upd.assigned_to = advisor.id
+  const { error: directError } = await supabase.from('tasks').update(upd).eq('id', task.id)
+  if (directError) {
+    throw new Error('Dissatisfied escalation failed. The database update (escalate_dissatisfied) may not be applied yet — ask the Manager to run supabase/escalate-dissatisfied.sql in Supabase. (' + directError.message + ')')
+  }
+  return { assignedTo: advisor?.id || task.assigned_to || null, advisorAssigned: Boolean(advisor), viaRpc: false }
 }

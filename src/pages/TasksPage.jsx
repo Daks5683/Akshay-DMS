@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import {
-  STATUSES, CATEGORY_ORDER, downloadCSV, todayISO, waLink,
-  isTaskClosed, isTaskOverdue, isDueToday, categoryLabel,
+  STATUSES, CATEGORY_ORDER, downloadCSV, todayISO, waLink, istDateISO,
+  isTaskClosed, isTaskOverdue, isDueToday, categoryLabel, escalateDissatisfied,
 } from '../lib/helpers.js'
 import PeriodControls from '../components/PeriodControls.jsx'
 
 const PAGE_SIZE = 15
 const statusOptions = Object.entries(STATUSES).map(([value, label]) => ({ value, label }))
-const fmtShort = (s) => !s ? '-' : new Date(s).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+const fmtShort = (s) => { const iso = istDateISO(s); return !iso ? '-' : new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) }
 
 // Manager task list. Completed view = this page with initialCategory 'completed'.
 export default function TasksPage({ profile, period, setPeriod, initialCategory = 'all', initialStatus = 'all' }) {
@@ -37,7 +37,7 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
       if (period.phase === 'phase2') q = q.eq('phase', 2)
       const [tasksRes, usersRes] = await Promise.all([
         q,
-        supabase.from('profiles').select('id,name,role,mobile').order('name', { ascending: true }),
+        supabase.from('profiles').select('id,name,role,mobile,is_active,created_at').order('name', { ascending: true }),
       ])
       if (tasksRes.error) throw tasksRes.error
       setTasks(tasksRes.data || [])
@@ -101,15 +101,21 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
   }
 
   const cceAction = async (task, draft, dissatisfied) => {
-    const sa = users.find(u => u.role === 'service_advisor')
-    const upd = dissatisfied
-      ? { category: 'psf_dissatisfied', status: 'pending', remark: ('Dissatisfied — Customer Voice: ' + (draft.remark || '')).trim() }
-      : { status: 'done', remark: ('Satisfied: ' + (draft.remark || '')).trim() }
-    if (dissatisfied && sa) upd.assigned_to = sa.id
-    const { error: e } = await supabase.from('tasks').update(upd).eq('id', task.id)
-    if (e) { showToast(e.message); return }
-    showToast(dissatisfied ? 'Dissatisfied — sent to Service Advisor' : 'Satisfied — Closed')
-    setExpandedId(null); fetchData()
+    try {
+      if (dissatisfied) {
+        const res = await escalateDissatisfied(supabase, task, draft.remark || '', users)
+        showToast(res.advisorAssigned
+          ? 'Dissatisfied — sent to Service Advisor'
+          : 'Dissatisfied recorded — Manager will assign to Service Advisor')
+      } else {
+        const { error: e } = await supabase.from('tasks')
+          .update({ status: 'done', remark: ('Satisfied: ' + (draft.remark || '')).trim() })
+          .eq('id', task.id)
+        if (e) throw e
+        showToast('Satisfied — Closed')
+      }
+      setExpandedId(null); fetchData()
+    } catch (e) { showToast(e?.message || 'Action failed. Please try again.') }
   }
 
   const exportCSV = () => downloadCSV(filteredTasks.map(t => ({
@@ -130,8 +136,8 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PeriodControls period={period} setPeriod={setPeriod} />
         <div className="flex gap-2">
-          <button onClick={exportCSV} className="px-3 py-2 text-xs font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-[#3730A3]">Export CSV</button>
-          <button onClick={fetchData} className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700">Refresh</button>
+          <button onClick={exportCSV} className="inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-xs font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-[#3730A3]">Export CSV</button>
+          <button onClick={fetchData} className="inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700">Refresh</button>
         </div>
       </div>
       {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>}
@@ -144,13 +150,13 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, vehicle..."
-              className="!w-full sm:!w-52 text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
-            <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} className="!w-auto text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2">
+              className="!w-full min-h-[44px] sm:!w-52 text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2" />
+            <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)} className="!w-auto min-h-[44px] text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2">
               <option value="all">All Categories</option>
               <option value="completed">Completed Tasks</option>
               {CATEGORY_ORDER.map(c => <option key={c} value={c}>{categoryLabel(c)}</option>)}
             </select>
-            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="!w-auto text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2">
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="!w-auto min-h-[44px] text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2">
               <option value="all">All Statuses</option>
               <option value="overdue">Overdue Only</option>
               <option value="due_today">Due Today</option>
@@ -199,23 +205,23 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
                     <div className="px-4 pb-4 pt-2 bg-slate-50 border-t border-slate-100 space-y-3">
                       {phone && (
                         <div className="flex gap-2">
-                          <a href={`tel:${phone}`} className="px-3 py-1.5 rounded-lg bg-[#3730A3] text-white text-xs font-semibold">Call</a>
+                          <a href={`tel:${phone}`} className="inline-flex min-h-[44px] items-center justify-center px-4 py-1.5 rounded-lg bg-[#3730A3] text-white text-xs font-semibold">Call</a>
                           <a href={waLink(task)} target="_blank" rel="noreferrer"
-                            className="px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold">WhatsApp</a>
+                            className="inline-flex min-h-[44px] items-center justify-center px-4 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold">WhatsApp</a>
                         </div>
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
                           <select value={draft.status || 'pending'} onChange={e => updateDraft(task.id, 'status', e.target.value)}
-                            className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2">
+                            className="min-h-[44px] text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2">
                             {statusOptions.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                           </select></div>
                         <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Next Follow-up Date</label>
                           <input type="date" value={draft.next_followup_date || ''} onChange={e => updateDraft(task.id, 'next_followup_date', e.target.value)}
-                            className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" /></div>
+                            className="min-h-[44px] text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2" /></div>
                         <div><label className="block text-[11px] font-semibold text-slate-600 mb-1">Assign To</label>
                           <select value={draft.assigned_to || ''} onChange={e => updateDraft(task.id, 'assigned_to', e.target.value)}
-                            className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2">
+                            className="min-h-[44px] text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-2">
                             <option value="">Unassigned</option>
                             {users.map(u => <option key={u.id} value={u.id}>{u.name || u.mobile} ({u.role || 'Staff'})</option>)}
                           </select></div>
@@ -226,14 +232,14 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
                           className="text-xs bg-white border border-slate-300 rounded-lg px-3 py-2" /></div>
                       {task.category === 'psf_not_contacted' && (
                         <div className="grid grid-cols-2 gap-2">
-                          <button type="button" className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white" onClick={() => cceAction(task, draft, false)}>✓ Satisfied</button>
-                          <button type="button" className="rounded-lg bg-[#DC2626] px-3 py-2 text-xs font-semibold text-white" onClick={() => cceAction(task, draft, true)}>✗ Dissatisfied → SA</button>
+                          <button type="button" className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white" onClick={() => cceAction(task, draft, false)}>✓ Satisfied</button>
+                          <button type="button" className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-semibold text-white" onClick={() => cceAction(task, draft, true)}>✗ Dissatisfied → SA</button>
                         </div>
                       )}
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => setExpandedId(null)} className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">Cancel</button>
+                        <button onClick={() => setExpandedId(null)} className="inline-flex min-h-[44px] items-center justify-center px-4 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">Cancel</button>
                         <button disabled={savingId === task.id} onClick={() => handleSave(task)}
-                          className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#3730A3] text-white disabled:opacity-50">
+                          className="inline-flex min-h-[44px] items-center justify-center px-5 py-1.5 text-xs font-semibold rounded-lg bg-[#3730A3] text-white disabled:opacity-50">
                           {savingId === task.id ? 'Saving...' : 'Save Update'}</button>
                       </div>
                     </div>
@@ -247,8 +253,8 @@ export default function TasksPage({ profile, period, setPeriod, initialCategory 
           <div className="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
             <span className="text-xs text-slate-500">Page {safePage} of {totalPages} ({filteredTasks.length} tasks)</span>
             <div className="flex gap-2">
-              <button disabled={safePage <= 1} onClick={() => setPage(p => Math.max(1, p - 1))} className="px-3 py-1 text-xs font-semibold rounded-lg border border-slate-300 bg-white disabled:opacity-40">Previous</button>
-              <button disabled={safePage >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))} className="px-3 py-1 text-xs font-semibold rounded-lg border border-slate-300 bg-white disabled:opacity-40">Next</button>
+              <button disabled={safePage <= 1} onClick={() => setPage(p => Math.max(1, p - 1))} className="inline-flex min-h-[44px] items-center justify-center px-4 py-1 text-xs font-semibold rounded-lg border border-slate-300 bg-white disabled:opacity-40">Previous</button>
+              <button disabled={safePage >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))} className="inline-flex min-h-[44px] items-center justify-center px-4 py-1 text-xs font-semibold rounded-lg border border-slate-300 bg-white disabled:opacity-40">Next</button>
             </div>
           </div>
         )}

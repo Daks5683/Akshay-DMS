@@ -100,7 +100,7 @@ export default function Appointments({ profile }) {
               </select>
             </label>
             {msg && <p className={`rounded-xl p-3 text-sm font-semibold ${msg.includes('✓') ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{msg}</p>}
-            <button className="btn w-full bg-[#3730A3] text-base" disabled={busy}>{busy ? 'Booking…' : 'Book Appointment'}</button>
+            <button className="btn min-h-[44px] w-full bg-[#3730A3] text-base" disabled={busy}>{busy ? 'Booking…' : 'Book Appointment'}</button>
           </form>
         </section>
 
@@ -120,10 +120,10 @@ export default function Appointments({ profile }) {
                     <p className="mt-1 text-xs text-slate-500">{[t.regn_no, t.model_group || t.model_raw, t.customer_mobile].filter(Boolean).join(' · ')}</p>
                     {t.remark && <p className="mt-1 text-xs text-slate-600">{t.remark}</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {t.customer_mobile && <a className="rounded-lg bg-[#3730A3] px-3 py-1.5 text-xs font-semibold text-white" href={`tel:+91${t.customer_mobile}`}>Call</a>}
-                      {wa && <a className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white" href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}
-                      {t.status !== 'attended' && t.status !== 'done' && <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold" onClick={() => update(t, 'attended')}>Mark Attended</button>}
-                      {t.status !== 'done' && <button className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white" onClick={() => update(t, 'done')}>Done</button>}
+                      {t.customer_mobile && <a className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#3730A3] px-4 py-1.5 text-xs font-semibold text-white" href={`tel:+91${t.customer_mobile}`}>Call</a>}
+                      {wa && <a className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white" href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}
+                      {t.status !== 'attended' && t.status !== 'done' && <button className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 px-4 py-1.5 text-xs font-semibold" onClick={() => update(t, 'attended')}>Mark Attended</button>}
+                      {t.status !== 'done' && <button className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white" onClick={() => update(t, 'done')}>Done</button>}
                     </div>
                   </div>
                 )

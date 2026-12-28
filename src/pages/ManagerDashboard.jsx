@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import {
-  CATEGORY_ORDER, CATEGORY_META, todayISO, isTaskClosed, isTaskOverdue, isDueToday,
+  CATEGORY_ORDER, CATEGORY_META, todayISO, istDateISO, isTaskClosed, isTaskOverdue, isDueToday,
 } from '../lib/helpers.js'
 import PeriodControls from '../components/PeriodControls.jsx'
 import ManagerCharts from '../components/ManagerCharts.jsx'
 
-const isDoneToday = (t, today) => isTaskClosed(t) && (t?.done_at || '').slice(0, 10) === today
+const isDoneToday = (t, today) => isTaskClosed(t) && istDateISO(t?.done_at) === today
 
 function Skeleton() {
   return (
     <div className="animate-pulse space-y-6">
       <div className="h-10 bg-white rounded-2xl border border-slate-200" />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <div key={i} className="h-24 bg-white rounded-2xl border border-slate-200" />)}</div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">{[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="h-24 bg-white rounded-2xl border border-slate-200" />)}</div>
+      <div className="grid grid-cols-2 md:grid-cols-4 2xl:grid-cols-7 gap-3">{[0, 1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-28 bg-white rounded-2xl border border-slate-200" />)}</div>
       <div className="h-52 bg-white rounded-2xl border border-slate-200" />
     </div>
   )
@@ -81,7 +81,7 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PeriodControls period={period} setPeriod={setPeriod} />
-        <button onClick={fetchData} className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700">Refresh</button>
+        <button onClick={fetchData} className="inline-flex min-h-[44px] items-center justify-center px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700">Refresh</button>
       </div>
       {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>}
 
@@ -117,34 +117,34 @@ export default function ManagerDashboard({ profile, period, setPeriod, onOpenCat
           <h2 className="text-sm font-bold text-slate-800">Task Categories (Pending)</h2>
           <span className="text-[11px] text-slate-500">Tap a card to open its tasks</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 2xl:grid-cols-7 gap-3 lg:gap-4">
           {CATEGORY_ORDER.filter(k => metrics.categoryPending[k] > 0 || ['psf_not_contacted', 'psf_dissatisfied', 'not_invoiced', 'open_jc', 'zero_bill'].includes(k)).map(key => {
             const meta = CATEGORY_META[key]
             return (
               <button key={key} onClick={() => open(key)}
-                className={`text-left p-3.5 rounded-2xl border shadow-sm bg-white hover:ring-2 hover:ring-[#3730A3] ${meta.accent}`}>
-                <div className="flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${meta.dot}`} />
-                  <span className="text-[11px] font-semibold truncate">{meta.label}</span></div>
-                <p className="mt-2 text-2xl font-extrabold text-[#0F172A]">{metrics.categoryPending[key] || 0}</p>
-                <span className="text-[10px] font-medium text-slate-500">
+                className={`min-h-[112px] text-left p-4 rounded-2xl border shadow-sm bg-white hover:ring-2 hover:ring-[#3730A3] ${meta.accent}`}>
+                <div className="flex items-start gap-1.5"><span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${meta.dot}`} />
+                  <span className="text-xs font-semibold leading-snug">{meta.label}</span></div>
+                <p className="mt-2 text-3xl font-extrabold text-[#0F172A]">{metrics.categoryPending[key] || 0}</p>
+                <span className="text-[11px] font-medium text-slate-600">
                   {key === 'zero_bill' ? 'Review only' : metrics.categoryOverdue[key] > 0 ? `${metrics.categoryOverdue[key]} overdue` : 'On track'}
                 </span>
               </button>
             )
           })}
           <button onClick={() => open('all', 'due_today')}
-            className="text-left p-3.5 rounded-2xl border shadow-sm bg-amber-50/70 border-amber-200 hover:ring-2 hover:ring-amber-500">
-            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-600" />
-              <span className="text-[11px] font-semibold text-amber-800">Due Today</span></div>
-            <p className="mt-2 text-2xl font-extrabold text-amber-700">{metrics.dueToday}</p>
-            <span className="text-[10px] font-semibold text-amber-700">Action needed today • Tap to open</span>
+            className="min-h-[112px] text-left p-4 rounded-2xl border shadow-sm bg-amber-50/70 border-amber-200 hover:ring-2 hover:ring-amber-500">
+            <div className="flex items-start gap-1.5"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-600" />
+              <span className="text-xs font-semibold leading-snug text-amber-800">Due Today</span></div>
+            <p className="mt-2 text-3xl font-extrabold text-amber-700">{metrics.dueToday}</p>
+            <span className="text-[11px] font-semibold text-amber-700">Action needed today • Tap to open</span>
           </button>
           <button onClick={() => open('completed')}
-            className="text-left p-3.5 rounded-2xl border shadow-sm bg-emerald-50/60 border-emerald-200 hover:ring-2 hover:ring-[#059669]">
-            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#059669]" />
-              <span className="text-[11px] font-semibold text-emerald-800">Completed</span></div>
-            <p className="mt-2 text-2xl font-extrabold text-[#059669]">{metrics.completedTotal}</p>
-            <span className="text-[10px] font-semibold text-emerald-700">{metrics.phaseCompletePct}% of phase • Today: {metrics.doneToday}</span>
+            className="col-span-2 min-h-[112px] text-left p-4 rounded-2xl border shadow-sm bg-emerald-50/60 border-emerald-200 hover:ring-2 hover:ring-[#059669] md:col-span-1">
+            <div className="flex items-start gap-1.5"><span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#059669]" />
+              <span className="text-xs font-semibold leading-snug text-emerald-800">Completed</span></div>
+            <p className="mt-2 text-3xl font-extrabold text-[#059669]">{metrics.completedTotal}</p>
+            <span className="text-[11px] font-semibold text-emerald-700">{metrics.phaseCompletePct}% of phase • Today: {metrics.doneToday}</span>
           </button>
         </div>
       </section>

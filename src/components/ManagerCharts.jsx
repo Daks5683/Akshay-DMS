@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { CATEGORY_META, isTaskClosed } from '../lib/helpers.js'
+import { CATEGORY_META, isTaskClosed, istDateISO } from '../lib/helpers.js'
 
 const MAIN_BUCKETS = ['psf_not_contacted', 'psf_dissatisfied', 'not_invoiced', 'open_jc', 'zero_bill']
 
@@ -33,13 +33,16 @@ export function computeDashboardCharts(tasks = [], today, period, userMap = {}) 
       else if (overdueDays >= 4 && overdueDays <= 7) age.b4_7 += 1
       else if (overdueDays >= 8) age.b8p += 1
     } else {
-      const doneDay = (t.done_at || '').slice(0, 10)
+      const doneDay = istDateISO(t.done_at) // UTC -> IST calendar day
       if (doneDay) dailyClosed.set(doneDay, (dailyClosed.get(doneDay) || 0) + 1)
     }
 
-    if (cat === 'psf_dissatisfied' && !closed) psf.dissatisfied += 1
-    else if (cat === 'psf_not_contacted' && t.status === 'done') psf.satisfied += 1
-    else if (cat === 'psf_not_contacted' && !closed) psf.pending += 1
+    // PSF Split reconciles: Satisfied (psf_not_contacted closed)
+    // + Pending Call (psf_not_contacted open) + Dissatisfied
+    // (psf_dissatisfied total, pending + closed — resolved cases stay visible).
+    if (cat === 'psf_dissatisfied') psf.dissatisfied += 1
+    else if (cat === 'psf_not_contacted' && closed) psf.satisfied += 1
+    else if (cat === 'psf_not_contacted') psf.pending += 1
 
     const uid = t.assigned_to || 'unassigned'
     if (uid !== 'unassigned' && !userMap[uid]) continue // manager hidden from team progress
@@ -88,7 +91,8 @@ export default function ManagerCharts({ tasks, today, period, userMap, onSelectC
   const r = 34, c = 2 * Math.PI * r
   const satDash = psf.satisfied / psfTotal * c
   const dsDash = psf.dissatisfied / psfTotal * c
-  const maxPhase = Math.max(1, ...phaseSeries.map(d => d.count))
+  const peakPhase = phaseSeries.reduce((m, d) => Math.max(m, d.count), 0)
+  const maxPhase = Math.max(1, peakPhase) // scaling only; label uses peakPhase
   const svgW = 600, svgH = 120
   const pts = phaseSeries.map((d, idx) => {
     const x = idx / Math.max(1, phaseSeries.length - 1) * (svgW - 36) + 18
@@ -110,7 +114,7 @@ export default function ManagerCharts({ tasks, today, period, userMap, onSelectC
           </div>
           <div className="space-y-2.5">
             {buckets.map(b => (
-              <button key={b.key} type="button" onClick={() => onSelectCategory?.(b.key)} className="w-full text-left group">
+              <button key={b.key} type="button" onClick={() => onSelectCategory?.(b.key)} className="min-h-[44px] w-full py-1 text-left group">
                 <div className="flex justify-between text-xs mb-1">
                   <span className="font-medium text-slate-700 group-hover:text-[#3730A3]">{b.label}</span>
                   <span className="font-semibold text-slate-900">
@@ -159,8 +163,9 @@ export default function ManagerCharts({ tasks, today, period, userMap, onSelectC
             <div className="text-xs space-y-1">
               <h3 className="text-sm font-bold text-slate-900">PSF Split</h3>
               <div className="text-[#059669] font-semibold">Satisfied: {psf.satisfied} ({satPct}%)</div>
-              <div className="text-[#DC2626] font-semibold">Dissatisfied: {psf.dissatisfied} ({dsPct}%)</div>
+              <div className="text-[#DC2626] font-semibold">Dissatisfied (total): {psf.dissatisfied} ({dsPct}%)</div>
               <div className="text-slate-600">Pending Call: {psf.pending}</div>
+              <div className="text-slate-500">Total PSF: {psf.satisfied + psf.dissatisfied + psf.pending}</div>
             </div>
           </div>
         </div>
@@ -192,7 +197,7 @@ export default function ManagerCharts({ tasks, today, period, userMap, onSelectC
         <div className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-4 lg:p-5 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-bold text-slate-900">{phaseLabel} Closure Trend (Days {startDay}–{endDay})</h3>
-            <span className="text-xs text-slate-500">Peak: {maxPhase}/day</span>
+            <span className="text-xs text-slate-500">Peak: {peakPhase}/day</span>
           </div>
           <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full h-32 lg:h-44">
             <line x1="18" y1={svgH - 22} x2={svgW - 18} y2={svgH - 22} stroke="#E2E8F0" strokeWidth="1.5" />

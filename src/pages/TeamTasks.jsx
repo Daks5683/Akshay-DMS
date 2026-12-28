@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
-import { CATEGORIES, todayISO } from '../lib/helpers.js'
+import { CATEGORIES, todayISO, istDateISO, isTaskClosed } from '../lib/helpers.js'
 import TaskCard from '../components/TaskCard.jsx'
 
 const FILTERS = [
-  ['pending', 'Pending'], ['today', 'Today'], ['overdue', 'Overdue'], ['done_today', 'Done Today']
+  ['pending', 'Pending'], ['today', 'Today'], ['overdue', 'Overdue'], ['done_today', 'Done Today'], ['completed', 'Completed']
 ]
 export default function TeamTasks({ profile }) {
   const [tasks, setTasks] = useState([])
+  const [profiles, setProfiles] = useState([])
   const now = new Date()
   const [year, setYear] = useState(String(now.getFullYear()))
   const [month, setMonth] = useState(String(now.getMonth() + 1))
@@ -20,14 +21,20 @@ export default function TeamTasks({ profile }) {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data, error } = await supabase.from('v_my_tasks')
-      .select('*').eq('assigned_to', profile.id)
-      .order('overdue_days', { ascending: false })
-      .order('effective_date', { ascending: true })
-      .limit(500)
+    const [tasksRes, profilesRes] = await Promise.all([
+      supabase.from('v_my_tasks')
+        .select('*').eq('assigned_to', profile.id)
+        .order('overdue_days', { ascending: false })
+        .order('effective_date', { ascending: true })
+        .limit(500),
+      // Team RLS may return only own profile; that is fine — the
+      // escalate_dissatisfied RPC assigns the advisor server-side.
+      supabase.from('profiles').select('id,name,role,is_active,created_at'),
+    ])
     setLoading(false)
-    if (error) { setError(error.message); return }
-    setError(''); setTasks(data || [])
+    if (tasksRes.error) { setError(tasksRes.error.message); return }
+    setError(''); setTasks(tasksRes.data || [])
+    setProfiles(profilesRes.error ? [] : (profilesRes.data || []))
   }, [profile.id])
   useEffect(() => { load() }, [load])
 
@@ -38,17 +45,19 @@ export default function TeamTasks({ profile }) {
     (month === 'all' || t.period_month === +month) &&
     (phase === 'all' || t.phase === +phase)), [tasks, year, month, phase])
   const counts = useMemo(() => ({
-    pending: periodTasks.filter(t => t.status !== 'done').length,
-    today: periodTasks.filter(t => t.status !== 'done' && t.effective_date <= today).length,
+    pending: periodTasks.filter(t => !isTaskClosed(t)).length,
+    today: periodTasks.filter(t => !isTaskClosed(t) && t.effective_date <= today).length,
     overdue: periodTasks.filter(t => t.is_overdue).length,
-    done_today: periodTasks.filter(t => t.status === 'done' && t.done_at?.slice(0, 10) === today).length
+    done_today: periodTasks.filter(t => isTaskClosed(t) && istDateISO(t.done_at) === today).length,
+    completed: periodTasks.filter(t => isTaskClosed(t)).length
   }), [periodTasks, today])
   const categories = useMemo(() => [...new Set(periodTasks.map(t => t.category))], [periodTasks])
   const shown = periodTasks.filter(t => {
-    if (filter === 'pending' && t.status === 'done') return false
-    if (filter === 'today' && (t.status === 'done' || t.effective_date > today)) return false
+    if (filter === 'pending' && isTaskClosed(t)) return false
+    if (filter === 'today' && (isTaskClosed(t) || t.effective_date > today)) return false
     if (filter === 'overdue' && !t.is_overdue) return false
-    if (filter === 'done_today' && !(t.status === 'done' && t.done_at?.slice(0, 10) === today)) return false
+    if (filter === 'done_today' && !(isTaskClosed(t) && istDateISO(t.done_at) === today)) return false
+    if (filter === 'completed' && !isTaskClosed(t)) return false
     if (category !== 'all' && t.category !== category) return false
     if (search) {
       const s = search.toLowerCase()
@@ -62,26 +71,26 @@ export default function TeamTasks({ profile }) {
     <section>
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-black">My Tasks</h2>
-        <button className="chip bg-white" onClick={load}>↻ Refresh</button>
+        <button className="chip min-h-[44px] bg-white" onClick={load}>↻ Refresh</button>
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
         {FILTERS.map(([key, label]) => (
           <button key={key} onClick={() => setFilter(key)}
-            className={`rounded-2xl p-2 ${filter === key ? 'bg-kblue text-white' : 'bg-white'}`}>
+            className={`min-h-[44px] rounded-2xl p-2 ${filter === key ? 'bg-kblue text-white' : 'bg-white'}`}>
             <div className="text-xl font-black">{counts[key]}</div><div className="text-[11px] font-bold">{label}</div>
           </button>
         ))}
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <select value={year} onChange={e => setYear(e.target.value)}>
+        <select className="min-h-[44px]" value={year} onChange={e => setYear(e.target.value)}>
           <option value="all">Year: All</option>
           {[now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
-        <select value={month} onChange={e => setMonth(e.target.value)}>
+        <select className="min-h-[44px]" value={month} onChange={e => setMonth(e.target.value)}>
           <option value="all">Month: All</option>
           {Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{new Date(2000, i).toLocaleString('en', { month: 'short' })}</option>)}
         </select>
-        <select value={phase} onChange={e => setPhase(e.target.value)}>
+        <select className="min-h-[44px]" value={phase} onChange={e => setPhase(e.target.value)}>
           <option value="all">Phase: All</option><option value="1">Phase 1 (1–15)</option><option value="2">Phase 2 (16–31)</option>
         </select>
       </div>
@@ -103,7 +112,7 @@ export default function TeamTasks({ profile }) {
         </div>
       )}
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        {shown.map(t => <TaskCard key={t.id + t.updated_at} task={t} onSaved={load} />)}
+        {shown.map(t => <TaskCard key={t.id + t.updated_at} task={t} onSaved={load} profiles={profiles} />)}
       </div>
     </section>
   )
