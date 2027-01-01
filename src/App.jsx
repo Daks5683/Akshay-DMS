@@ -40,8 +40,9 @@ export default function App() {
   const [profile, setProfile] = useState(undefined)
   const [tab, setTab] = useState(null)
   const now = new Date()
-  // Shared period: dashboard counts and task list always match. Phase 1 default.
-  const [period, setPeriod] = useState({ year: now.getFullYear(), month: now.getMonth() + 1, phase: 'phase1' })
+  // Shared period: dashboard counts and task list always match.
+  // Akshay 2027-01-01: focus December Phase 2 by default.
+  const [period, setPeriod] = useState({ year: 2026, month: 12, phase: 'phase2' })
   // Filter handed from dashboard thumbnail to Tasks page; nonce forces a fresh page.
   const [taskFilter, setTaskFilter] = useState({ category: 'all', status: 'all', nonce: 0 })
 
