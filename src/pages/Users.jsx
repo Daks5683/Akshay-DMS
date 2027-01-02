@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase, createSignupClient } from '../lib/supabase.js'
+import { supabase } from '../lib/supabase.js'
 
 const ROLES = {
   manager: 'Manager',
@@ -39,31 +39,11 @@ export default function Users({ profile }) {
     if (users.some(u => u.mobile === cleanMobile)) return setError('This mobile already exists as a user')
     setBusy(true)
     try {
-      // Vegala client: manager cha login session badalnar nahi
-      const signup = createSignupClient()
-      const { data, error: signErr } = await signup.auth.signUp({
-        email: `${cleanMobile}@kalamkar.local`,
-        password: pin
+      const { data, error: fnErr } = await supabase.functions.invoke('create-user', {
+        body: { name: name.trim(), mobile: cleanMobile, pin, role, alias }
       })
-      if (signErr) throw new Error(signErr.message)
-      const uid = data?.user?.id
-      if (!uid || (data.user.identities && data.user.identities.length === 0))
-        throw new Error('This mobile is already registered. Use another mobile or contact the manager.')
-      const aliases = [...new Set([
-        name.trim().toLowerCase(),
-        name.trim().toLowerCase().split(' ')[0],
-        ...alias.split(',').map(a => a.trim().toLowerCase()).filter(Boolean)
-      ])]
-      const { error: profErr } = await supabase.from('profiles').insert({
-        id: uid,
-        branch_id: profile.branch_id,
-        name: name.trim(),
-        mobile: cleanMobile,
-        role,
-        dms_name_alias: aliases,
-        is_active: true
-      })
-      if (profErr) throw new Error('Login created but profile save failed: ' + profErr.message)
+      if (fnErr) throw new Error(fnErr.message || 'User creation failed')
+      if (data?.error) throw new Error(data.error)
       setMsg(`${name.trim()} login created ✓ Mobile ${cleanMobile} + PIN to login. Share the PIN with them; it is not saved here.`)
       setName(''); setMobile(''); setPin(''); setAlias('')
       load()
